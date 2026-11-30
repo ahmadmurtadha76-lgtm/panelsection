@@ -51,7 +51,23 @@ export function initPanelCalculator(): () => void {
     suction: Object.fromEntries(SN.map(n => [n, 0])),
     discharge: Object.fromEntries(SN.map(n => [n, 0]))
   });
-  const mkI = () => DEF.VSD[1].map((r: number[]) => [r[0], 0, 0]);
+  const mkI = () => ({
+    abb: DEF.VSD[1].map((r: number[]) => [r[0], "", 0]),
+    cue: DEF.VSD[1].map((r: number[]) => [r[0], "", 0])
+  });
+  function normInv(raw: any) {
+    if (!raw) return mkI();
+    if (Array.isArray(raw)) {
+      return {
+        abb: raw.map((r: any[]) => [Number(r[0]) || 0, "", Number(r[1]) || 0]),
+        cue: raw.map((r: any[]) => [Number(r[0]) || 0, "", Number(r[2]) || 0])
+      };
+    }
+    const normList = (list: any) => Array.isArray(list)
+      ? list.map((r: any[]) => [Number(r[0]) || 0, String(r[1] ?? ""), Number(r[2]) || 0])
+      : DEF.VSD[1].map((r: number[]) => [r[0], "", 0]);
+    return { abb: normList(raw.abb), cue: normList(raw.cue) };
+  }
   DEF.SENSOR = mkS();
   DEF.INV = mkI();
 
@@ -65,8 +81,9 @@ export function initPanelCalculator(): () => void {
   let cfgExpanded = false, cartExpanded = false, cfgAnim = false, cartAnim = false;
   let closingTimer: number | null = null;
   let ignoreClickUntil = 0;
-  let inv = "abb";
+  let inv = "abb", admInv: "abb" | "cue" = "abb";
   const IVN: Record<string, string> = { abb: "ABB (ACS 380/580)", cue: "CUE (Grundfos)" };
+  const IVB: Record<string, string> = { abb: "ABB", cue: "CUE" };
   let pastePanel: "" | "panel" | "inv" = "";
   let pasteText = "";
   let pasteNotice = "";
@@ -75,10 +92,10 @@ export function initPanelCalculator(): () => void {
   let pastedPanelRows = new Set<number>();
   let pastedInvRows = new Set<number>();
   let role = "", who = "", lerr = "", aerr = "", pub = false;
-  let A: { disc: number; sales: Array<{ n: string; h: string }> } = { disc: 40, sales: [] };
-  let AW: { disc: number; sales: Array<{ n: string; h: string }>; adm?: string } = { disc: 40, sales: [] };
-  const dp = () => (role === "sales" || (role === "admin" && !pub)) ? (A.disc || 0) : 0;
-  const P = (n: number) => Math.round(n * (100 - dp()) / 100);
+  let A: { disc: number; sales: Array<{ n: string; h: string }> } = { disc: 0, sales: [] };
+  let AW: { disc: number; sales: Array<{ n: string; h: string }>; adm?: string } = { disc: 0, sales: [] };
+  const dp = () => 0;
+  const P = (n: number) => n;
   let ADMH = "66713c1ff027d5f68cda780006b51459260a5344a9a70cec6a86e5db8ab3cf48";
 
   const SS = {
@@ -152,26 +169,66 @@ export function initPanelCalculator(): () => void {
     }
     return out;
   }
+  function isPurePriceCell(raw: string): boolean {
+    const sVal = String(raw || "").trim();
+    if (!sVal || sVal === "-" || sVal === "–" || sVal === "—") return true;
+    const stripped = sVal.replace(/^(rp|idr)\.?\s*/i, "").trim();
+    return /^[0-9.,\s]+$/.test(stripped) && /\d/.test(stripped);
+  }
+  function parseBulkInvRows(raw: string): Array<{ k: number; name: string | null; price: number }> {
+    const normalized = String(raw || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+    const out: Array<{ k: number; name: string | null; price: number }> = [];
+    for (const rawLine of normalized.split("\n")) {
+      const line = rawLine.trim();
+      if (!line) continue;
+      let cells: string[];
+      if (line.includes("\t")) cells = rawLine.split("\t").map(c => c.trim());
+      else if (line.includes(";")) cells = rawLine.split(";").map(c => c.trim());
+      else if (line.includes("|")) cells = rawLine.split("|").map(c => c.trim());
+      else cells = line.replace(/\b(rp|idr)\.?\s+/gi, "$1").split(/\s+/);
+      if (isHeaderCells(cells) && parseIdKw(cells[0] || "") === 0) continue;
+      const kVal = parseIdKw(cells[0] || "");
+      if (kVal <= 0) continue;
+      if (cells.length >= 3) {
+        out.push({ k: kVal, name: (cells[1] || "").trim(), price: parseIdPrice(cells[2] || "") });
+      } else if (cells.length === 2) {
+        if (isPurePriceCell(cells[1] || "")) out.push({ k: kVal, name: null, price: parseIdPrice(cells[1] || "") });
+        else out.push({ k: kVal, name: (cells[1] || "").trim(), price: 0 });
+      } else {
+        out.push({ k: kVal, name: null, price: 0 });
+      }
+    }
+    return out;
+  }
   function pastePreviewHtml(rawText: string, target: "" | "panel" | "inv"): string {
     if (!rawText.trim()) {
-      return '<span class="sm">Belum ada data ditempel. Format kolom: Daya (kW), ' + (target === "inv" ? 'ABB, CUE' : 'Standard, Premium') + '.</span>';
+      return '<span class="sm">Belum ada data ditempel. Format kolom: ' + (target === "inv" ? 'kW, Nama Barang, Price (Nett)' : 'Daya (kW), Standard, Premium') + '.</span>';
+    }
+    if (target === "inv") {
+      const rows = parseBulkInvRows(rawText);
+      if (!rows.length) {
+        return '<span class="sm" style="color:#b91c1c">Format tidak terbaca. Pastikan tiap baris diawali kW diikuti Nama Barang dan/atau Price (Nett) (dipisah Tab dari Excel).</span>';
+      }
+      const sample = rows.slice(0, 3).map(r =>
+        kw(r.k) + " kW → " + (r.name ? r.name + " · " : "") + rp(r.price)
+      ).join("  |  ");
+      return '<span><b>' + rows.length + ' baris siap diterapkan ke ' + IVB[admInv] + ':</b> ' + esc(sample) + (rows.length > 3 ? ' …' : '') + '</span>';
     }
     const rows = parseBulkExcelRows(rawText);
     if (!rows.length) {
       return '<span class="sm" style="color:#b91c1c">Format tidak terbaca. Pastikan tiap baris diawali Daya (kW) diikuti harga (dipisah Tab dari Excel).</span>';
     }
-    const c1Label = target === "inv" ? "ABB" : "Std";
-    const c2Label = target === "inv" ? "CUE" : "Prem";
     const sample = rows.slice(0, 3).map(r =>
-      kw(r.k) + " kW → " + c1Label + " " + rp(r.c1) + (r.c2 !== null && r.c2 > 0 ? " · " + c2Label + " " + rp(r.c2) : "")
+      kw(r.k) + " kW → Std " + rp(r.c1) + (r.c2 !== null && r.c2 > 0 ? " · Prem " + rp(r.c2) : "")
     ).join("  |  ");
     return '<span><b>' + rows.length + ' baris siap diterapkan:</b> ' + esc(sample) + (rows.length > 3 ? ' …' : '') + '</span>';
   }
   function pasteBoxHtml(target: "panel" | "inv"): string {
     if (pastePanel !== target) return "";
-    const colsDesc = target === "inv" ? "Daya (kW)  |  ABB (Rp)  |  CUE (Rp, opsional)" : "Daya (kW)  |  Standard (Rp)  |  Premium (Rp, opsional)";
+    const colsDesc = target === "inv" ? "kW  |  Nama Barang  |  Price (Nett)" : "Daya (kW)  |  Standard (Rp)  |  Premium (Rp, opsional)";
+    const heading = target === "inv" ? "Tempel Baris " + IVB[admInv] + " dari Excel" : "Tempel Baris dari Excel";
     return '<div class="adm-paste-box">'
-      + '<div class="adm-paste-top"><strong>Tempel Baris dari Excel</strong><span>Kolom: ' + colsDesc + '</span></div>'
+      + '<div class="adm-paste-top"><strong>' + heading + '</strong><span>Kolom: ' + colsDesc + '</span></div>'
       + '<textarea id="adm-paste-ta" data-adm-paste rows="4" placeholder="Copy 1 atau beberapa baris di Excel lalu tempel di sini (Ctrl+V)...">' + esc(pasteText) + '</textarea>'
       + '<div id="adm-paste-prev" class="adm-paste-prev">' + pastePreviewHtml(pasteText, target) + '</div>'
       + '<div class="adm-paste-acts">'
@@ -222,7 +279,7 @@ export function initPanelCalculator(): () => void {
   function cfgPick(rows: number[][]) {
     const kSelect = '<div><label for="k">Daya motor</label><select id="k">' + rows.map((x: number[]) => '<option value="' + x[0] + '"' + (x[0] == k ? " selected" : "") + '>' + kw(x[0]) + ' kW</option>').join("") + '</select></div>';
     if (t === "VSD") {
-      return '<div class="cfg-grid-2"><div><label>Jenis Inverter</label>' + seg("iv", [["abb", IVN.abb], ["cue", IVN.cue]], inv) + '</div>' + kSelect + '</div>';
+      return '<div class="cfg-grid-2 cfg-grid-vsd"><div><label>Jenis Inverter</label>' + seg("iv", [["abb", IVN.abb], ["cue", IVN.cue]], inv) + '</div>' + kSelect + '</div>';
     }
     return kSelect;
   }
@@ -279,9 +336,9 @@ export function initPanelCalculator(): () => void {
 
   function userBar() {
     const nm = role === "sales" ? "Sales: " + esc(who) : "Admin";
-    return '<div class="ub"><span class="ub-info">' + nm + (dp() ? ' · Diskon ' + dp() + '%' : '') + '</span>'
+    return '<div class="ub"><span class="ub-info">' + nm + '</span>'
       + '<div class="ub-actions">'
-      + (role === "admin" ? '<a class="ub-link" href="#admin">Kelola harga</a><label class="ck"><input type="checkbox" id="pub"' + (pub ? " checked" : "") + '>Lihat harga umum</label>' : '')
+      + (role === "admin" ? '<a class="ub-link" href="#admin">Kelola harga</a>' : '')
       + '<button class="btn sm-btn" data-a="out">Keluar</button></div></div>';
   }
 
@@ -300,37 +357,41 @@ export function initPanelCalculator(): () => void {
     if (lsel === "sales") f = (A.sales.length ? '<label for="ln">Nama</label><select id="ln">' + A.sales.map(a => '<option>' + esc(a.n) + '</option>').join("") + '</select><label for="lp">Password</label><input id="lp" type="password" autocomplete="current-password"><div class="bar"><button class="btn pri" data-a="lsales">Masuk</button></div>' : '<p class="note">Belum ada akun sales. Hubungi admin.</p>') + (lerr ? '<div class="msg bad">' + esc(lerr) + '</div>' : '');
     else if (lsel === "admin") f = '<label for="lau">Username</label><input id="lau" autocomplete="username"><label for="lap">Password</label><input id="lap" type="password" autocomplete="current-password"><div class="bar"><button class="btn pri" data-a="ladm">Masuk sebagai Admin</button></div>' + (aerr ? '<div class="msg bad">' + esc(aerr) + '</div>' : '');
     return '<div class="login-wrap"><h1 class="big">Pilih tipe pengguna</h1><p class="sub">Pilih cara kamu masuk.</p>'
-      + roleCard("sales", "Sales", "Harga dengan diskon sales", "/assets/aistudio/1795427376209_a884f39b.jpg", "#EAF0FA")
+      + roleCard("sales", "Sales", "Hitung harga & buat pesanan", "/assets/aistudio/1795427376209_a884f39b.jpg", "#EAF0FA")
       + roleCard("admin", "Admin", "Kelola harga dan akun", "/assets/aistudio/1795427456641_2e74bee4.jpg", "#DCE4F2")
       + (f ? '<div class="lf">' + f + '</div>' : '') + '</div>';
   }
 
   function accAdmin() {
-    return '<section class="ac"><h2>Diskon dan akun sales</h2><label for="ad">Diskon sales (%)</label><input id="ad" data-ad inputmode="numeric" value="' + AW.disc + '">'
-      + '<label>Akun sales</label>' + (AW.sales.length ? AW.sales.map((a, i) => '<div class="er3"><span>' + esc(a.n) + '</span><button class="btn" data-a="delacc" data-v="' + i + '">Hapus</button></div>').join("") : '<p class="note">Belum ada akun sales.</p>')
+    return '<section class="ac"><h2>Akun sales &amp; Admin</h2>'
+      + '<label style="margin-top:0">Akun sales</label>' + (AW.sales.length ? AW.sales.map((a, i) => '<div class="er3"><span>' + esc(a.n) + '</span><button class="btn" data-a="delacc" data-v="' + i + '">Hapus</button></div>').join("") : '<p class="note">Belum ada akun sales.</p>')
       + '<div class="er5"><input id="an" placeholder="Nama sales" aria-label="Nama sales baru" autocomplete="off"><input id="ap" type="password" placeholder="Password" aria-label="Password sales baru" autocomplete="new-password"><button class="btn" data-a="addacc">Tambah</button></div>'
       + '<label for="apw">Password admin baru (opsional)</label><input id="apw" type="password" autocomplete="new-password"><div class="bar"><button class="btn" data-a="setadm">Terapkan password admin</button></div><p class="note">Pakai password yang panjang dan unik untuk admin dan tiap sales.</p></section>'
       + '<section class="ac"><h2>Spreadsheet pesanan</h2><label for="shu">URL Google Apps Script</label><input id="shu" data-sh="url" placeholder="https://script.google.com/macros/s/.../exec" value="' + esc(SHEET.url) + '"><label for="sht">Kode rahasia (token)</label><input id="sht" data-sh="token" value="' + esc(SHEET.token) + '"><div class="bar"><button class="btn" data-a="shtest">Tes kirim ke spreadsheet</button></div><p class="note">Hasil tes muncul di bagian paling bawah halaman. Kosongkan URL kalau tidak memakai spreadsheet.</p></section>';
   }
 
-  function invP(kVal: number, iv: string) {
-    const row = (D.INV || []).find((r: number[]) => r[0] == kVal);
-    return row ? (iv === "cue" ? row[2] : row[1]) || 0 : 0;
+  function invInfo(kVal: number, iv: string): { name: string; price: number } {
+    const list = (D.INV && D.INV[iv]) || [];
+    const row = Array.isArray(list) ? list.find((r: any[]) => r[0] == kVal) : null;
+    return row ? { name: String(row[1] || "").trim(), price: Number(row[2]) || 0 } : { name: "", price: 0 };
   }
 
   function ivLine() {
     if (t !== "VSD") return { h: "", v: 0 };
-    const r = invP(k, inv), n = s;
-    return { h: '<div class="ln"><span>Inverter ' + IVN[inv] + ' \u00b7 ' + kw(k) + ' kW x ' + n + ' unit' + (r ? '' : ' (harga belum diisi)') + '</span><span>' + rp(P(r) * n) + '</span></div>', v: P(r) * n };
+    const info = invInfo(k, inv), r = info.price, n = s;
+    const nm = info.name ? ' · ' + esc(info.name) : '';
+    return { h: '<div class="ln"><span>Inverter ' + IVN[inv] + nm + ' \u00b7 ' + kw(k) + ' kW x ' + n + ' unit' + (r ? '' : ' (harga belum diisi)') + '</span><span>' + rp(P(r) * n) + '</span></div>', v: P(r) * n };
   }
 
   function invAdmin() {
     if (t !== "VSD") return "";
+    const rows = (W.INV && W.INV[admInv]) || [];
     return '<section class="ac"><div class="as-row"><h2>Harga Inverter (per Unit)</h2><button type="button" class="btn sm-btn' + (pastePanel === "inv" ? ' active-paste' : '') + '" data-a="toggle-paste" data-v="inv">Tempel dari Excel</button></div>'
+      + '<div class="inv-brand-tabs">' + seg("admi", [["abb", "ABB"], ["cue", "CUE"]], admInv) + '</div>'
       + (pasteNotice && pasteNoticeTarget === "inv" ? '<div class="msg ' + (pasteNoticeBad ? 'bad' : 'ok') + '" style="margin:0 0 12px">' + esc(pasteNotice) + '</div>' : '')
       + pasteBoxHtml("inv")
-      + '<div class="er-head"><span>Daya (kW)</span><span>ABB (Rp)</span><span>CUE (Rp)</span><span></span></div>'
-      + '<div>' + W.INV.map((r: number[], i: number) => '<div class="er' + (pastedInvRows.has(i) ? ' just-pasted' : '') + '"><input data-ji="' + i + '" data-jf="k" inputmode="decimal" aria-label="Daya kW" value="' + (r[0] ? kw(r[0]) : "") + '"><input data-ji="' + i + '" data-jf="a" inputmode="numeric" aria-label="Harga ABB Rp" value="' + fmtNum(r[1]) + '"><input data-ji="' + i + '" data-jf="c" inputmode="numeric" aria-label="Harga CUE Rp" value="' + fmtNum(r[2]) + '"><button class="btn" data-a="deli" data-v="' + i + '">Hapus</button></div>').join("") + '</div>'
+      + '<div class="er-head er-inv-head"><span>kW</span><span>Nama Barang</span><span>Price (Nett)</span><span></span></div>'
+      + '<div>' + rows.map((r: any[], i: number) => '<div class="er er-inv' + (pastedInvRows.has(i) ? ' just-pasted' : '') + '"><input data-ji="' + i + '" data-jf="k" inputmode="decimal" aria-label="Daya kW" placeholder="0,55" value="' + (r[0] ? kw(r[0]) : "") + '"><input data-ji="' + i + '" data-jf="n" type="text" aria-label="Nama Barang" placeholder="Tipe / nama inverter" value="' + esc(r[1] || "") + '"><input data-ji="' + i + '" data-jf="p" inputmode="numeric" aria-label="Price Nett (Rp)" placeholder="0" value="' + fmtNum(Number(r[2]) || 0) + '"><button class="btn" data-a="deli" data-v="' + i + '">Hapus</button></div>').join("") + '</div>'
       + '<div class="bar"><button class="btn" data-a="addi">Tambah baris</button></div>'
       + '<p class="adm-tip">Tips: Bisa langsung tekan Ctrl+V dari Excel di sel tabel mana saja (1 atau banyak baris sekaligus).</p>'
       + '<p class="note">Dihitung otomatis: Single memakai 1 unit inverter, Double Booster memakai 2 unit, dengan daya mengikuti daya motor.</p></section>';
@@ -345,8 +406,9 @@ export function initPanelCalculator(): () => void {
     const dil = it.di.t ? ((D.SENSOR.discharge[it.di.t]) || 0) * it.di.q : 0;
     const b = it.di.t ? P((D.SENSOR.discharge[it.di.t]) || 0) * it.di.q : 0;
     const l = pnl + sul + dil;
-    const ivr = it.iv ? invP(it.k, it.iv) : 0, ivn = it.iv ? it.s : 0, ivl = ivr * ivn, c = P(ivr) * ivn;
-    return { pn, su: a, di: b, iv: c, ivr, pnl, sul, dil, ivl, u: pn + a + b + c, l: l + ivl, ok: !!row };
+    const ivData = it.iv ? invInfo(it.k, it.iv) : { name: "", price: 0 };
+    const ivr = ivData.price, ivn = it.iv ? it.s : 0, ivl = ivr * ivn, c = P(ivr) * ivn;
+    return { pn, su: a, di: b, iv: c, ivr, ivName: ivData.name, pnl, sul, dil, ivl, u: pn + a + b + c, l: l + ivl, ok: !!row };
   }
 
   function resetCfgFields() {
@@ -412,15 +474,13 @@ export function initPanelCalculator(): () => void {
   function bdHtml(it: any, p: any) {
     const parts = [
       '<div class="ln"><span>Panel Standard' + (p.ok ? '' : ' (tidak tersedia)') + '</span><span>' + rp(p.pnl) + '</span></div>',
-      it.iv ? '<div class="ln"><span>Inverter ' + IVN[it.iv] + ' x ' + it.s + ' unit' + (p.ivr ? '' : ' (harga belum diisi)') + '</span><span>' + rp(p.ivl) + '</span></div>' : '',
+      it.iv ? '<div class="ln"><span>Inverter ' + IVN[it.iv] + (p.ivName ? ' · ' + esc(p.ivName) : '') + ' x ' + it.s + ' unit' + (p.ivr ? '' : ' (harga belum diisi)') + '</span><span>' + rp(p.ivl) + '</span></div>' : '',
       it.su.t ? '<div class="ln"><span>Sensor Suction · ' + it.su.t + ' x ' + it.su.q + (p.sul ? '' : ' (harga belum diisi)') + '</span><span>' + rp(p.sul) + '</span></div>' : '',
       it.di.t ? '<div class="ln"><span>Sensor Discharge · ' + it.di.t + ' x ' + it.di.q + (p.dil ? '' : ' (harga belum diisi)') + '</span><span>' + rp(p.dil) + '</span></div>' : ''
     ].filter(Boolean).join("");
     return '<div class="bd">'
       + '<div class="bd-items">' + parts + '</div>'
-      + '<div class="ln"><span>Harga price list / unit</span><span>' + rp(p.l) + '</span></div>'
-      + (dp() ? '<div class="ln"><span>Diskon sales ' + dp() + '%</span><span>- ' + rp(p.l - p.u) + '</span></div>' : '')
-      + '<div class="ln"><b>Final price / unit</b><b>' + rp(p.u) + '</b></div></div>';
+      + '<div class="ln"><b>Harga / unit</b><b>' + rp(p.u) + '</b></div></div>';
   }
 
   function floatingCartBar() {
@@ -443,9 +503,9 @@ export function initPanelCalculator(): () => void {
 
   function cartDrawer() {
     if (!cartOpen || !cart.length) return "";
-    let g = 0, gl = 0;
+    let g = 0;
     const items = cart.map((it, i) => {
-      const p = unit(it), sub = p.u * it.qty; g += sub; gl += p.l * it.qty;
+      const p = unit(it), sub = p.u * it.qty; g += sub;
       return '<div class="ci"><div class="ci-top"><div><b>' + N[it.t] + ' · ' + S[it.s] + '</b><div class="ci-kw">' + it.s + ' x ' + kw(it.k) + ' kW' + (p.ok ? '' : ' (tidak tersedia)') + '</div></div>'
         + '<div class="ci-acts"><button type="button" class="btn sm-btn" data-a="edit" data-v="' + i + '">Edit</button><button type="button" class="btn sm-btn danger-btn" data-a="rm" data-v="' + i + '">Hapus</button></div></div>'
         + pmHtml(it.pm)
@@ -465,9 +525,8 @@ export function initPanelCalculator(): () => void {
       + '<div class="cd-body" data-scroll-keep="cd-body">' + items + '</div>'
       + '<div class="cd-foot">'
       + '<div><div class="cd-sum-title">Ringkasan Total Pesanan</div>'
-      + '<div class="res tot"><small>Total (' + totalQty + ' panel)</small><div class="ln"><span>Total price list</span><span>' + rp(gl) + '</span></div>'
-      + (dp() ? '<div class="ln"><span>Diskon sales ' + dp() + '%</span><span>- ' + rp(gl - g) + '</span></div>' : '')
-      + '<div class="tl"><small>Final price</small><div class="p">' + rp(g) + '</div></div></div></div>'
+      + '<div class="res tot"><small>Total (' + cart.length + ' item · ' + totalQty + ' panel)</small>'
+      + '<div class="tl" style="margin-top:8px;padding-top:10px"><small>Total Harga</small><div class="p">' + rp(g) + '</div></div></div></div>'
       + '<div class="cd-actions"><button type="button" class="btn" data-a="close-cart">+ Tambah Item</button><button type="button" class="btn pri" data-a="order">Pesan Sekarang</button></div>'
       + '</div></div></div></div>';
   }
@@ -498,7 +557,7 @@ export function initPanelCalculator(): () => void {
     y += 7;
     T("Waktu selesai / pengambilan: " + new Date(F.d + "T00:00:00").toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }), m, y);
     y += 8;
-    const cols: Array<[string, number]> = [["No", 10], ["Spesifikasi Panel", 62], ["Sensor", 64], ["Qty", 14], ["Harga List/unit", 32], ["Diskon/unit", 28], ["Final/unit", 32], ["Subtotal", 31]];
+    const cols: Array<[string, number]> = [["No", 10], ["Spesifikasi Panel", 76], ["Sensor", 76], ["Qty", 18], ["Harga/unit", 46], ["Subtotal", 47]];
     const head = () => {
       let x = m; doc.setFillColor(220, 228, 242); doc.rect(m, y, 273, 8, "F");
       doc.setFont("helvetica", "bold"); doc.setFontSize(8.5);
@@ -506,21 +565,21 @@ export function initPanelCalculator(): () => void {
       y += 8; doc.setFont("helvetica", "normal");
     };
     head();
-    let g = 0, gl = 0;
+    let g = 0;
     doc.setDrawColor(203, 213, 225);
     cart.forEach((it, i) => {
       if (y > 178) { doc.addPage(); y = 16; head(); }
-      const p = unit(it), sub = p.u * it.qty; g += sub; gl += p.l * it.qty;
+      const p = unit(it), sub = p.u * it.qty; g += sub;
       const cells = [
         String(i + 1),
-        doc.splitTextToSize(N[it.t] + " - " + S[it.s] + " - " + it.s + " x " + kw(it.k) + " kW", 58),
+        doc.splitTextToSize(N[it.t] + " - " + S[it.s] + " - " + it.s + " x " + kw(it.k) + " kW", 72),
         [it.su.t ? "Suction: " + it.su.t + " x " + it.su.q : "Suction: -", it.di.t ? "Discharge: " + it.di.t + " x " + it.di.q : "Discharge: -"],
-        String(it.qty), rp(p.l), dp() ? "- " + rp(p.l - p.u) : "-", rp(p.u), rp(sub)
+        String(it.qty), rp(p.u), rp(sub)
       ];
       let x = m; doc.setFontSize(8.5);
       cells.forEach((c, j) => { T(c, x + 2, y + 5); x += cols[j][1]; });
       y += 14;
-      const pl = (it.iv ? ["Inverter: " + IVN[it.iv] + " x " + it.s + " unit"] : []).concat(pmLines(it.pm));
+      const pl = (it.iv ? ["Inverter: " + IVN[it.iv] + (p.ivName ? " - " + p.ivName : "") + " x " + it.s + " unit"] : []).concat(pmLines(it.pm));
       if (pl.length) {
         doc.setFontSize(8); doc.setTextColor(71, 85, 105);
         const ps = doc.splitTextToSize(pl.join("  |  "), 265);
@@ -530,10 +589,8 @@ export function initPanelCalculator(): () => void {
       doc.line(m, y, m + 273, y);
     });
     y += 8; if (y > 165) { doc.addPage(); y = 20; }
-    const tx = PW - m - 90; doc.setFontSize(10);
-    T("Total price list", tx, y); T(rp(gl), PW - m, y, { align: "right" }); y += 6;
-    if (dp()) { T("Diskon sales " + dp() + "%", tx, y); T("- " + rp(gl - g), PW - m, y, { align: "right" }); y += 6; }
-    doc.setFont("helvetica", "bold"); doc.setFontSize(12); T("FINAL PRICE", tx, y + 2); T(rp(g), PW - m, y + 2, { align: "right" });
+    const tx = PW - m - 90;
+    doc.setFont("helvetica", "bold"); doc.setFontSize(12); T("TOTAL HARGA", tx, y + 2); T(rp(g), PW - m, y + 2, { align: "right" });
     y += 18; if (y > 165) { doc.addPage(); y = 20; }
     doc.setFont("helvetica", "normal"); doc.setFontSize(9);
     T("Dibuat oleh,", m + 10, y); T("Diterima Admin Engineer,", PW - m - 70, y);
@@ -598,7 +655,7 @@ export function initPanelCalculator(): () => void {
       const p = unit(it);
       return {
         jenis: N[it.t], seri: S[it.s], kw: it.k, qty: it.qty,
-        inverter: it.iv ? IVN[it.iv] + " x " + it.s + " unit" : "",
+        inverter: it.iv ? IVN[it.iv] + (p.ivName ? " - " + p.ivName : "") + " x " + it.s + " unit" : "",
         suction: it.su.t ? it.su.t + " x " + it.su.q : "-",
         discharge: it.di.t ? it.di.t + " x " + it.di.q : "-",
         pompa: pmLines(it.pm).filter(l => l.indexOf("Catatan") !== 0).join("; "),
@@ -664,7 +721,7 @@ export function initPanelCalculator(): () => void {
       + (g ? I("pn", "Part Number Pompa", "Contoh: 1234567") : I("br", "Brand Pompa", "Contoh: Ebara"))
       + '</div>'
       + (g ? '' : '<div class="pg">' + I("rpm", "RPM Motor", "Contoh: 2900") + I("fr", "Frequency", "Contoh: 50 Hz") + '</div>')
-      + '<label for="pm-ct">Tambahkan Catatan (opsional)</label><textarea id="pm-ct" data-pm="ct" maxlength="200" rows="2" placeholder="Catatan tambahan spesifikasi...">' + esc(pm.ct) + '</textarea>'
+      + '<label for="pm-ct">Tambahkan Catatan (opsional)</label><textarea id="pm-ct" data-pm="ct" maxlength="200" rows="1" placeholder="Catatan tambahan spesifikasi...">' + esc(pm.ct) + '</textarea>'
       + (pmErr ? '<div class="msg bad">' + esc(pmErr) + '</div>' : '') + '</div>';
   }
 
@@ -858,11 +915,14 @@ export function initPanelCalculator(): () => void {
   }
 
   function check() {
-    const sk: Record<string, number> = {};
-    for (const r of (W.INV || [])) {
-      if (!(r[0] > 0)) return "Inverter: ada baris dengan daya kosong.";
-      if (sk[r[0]]) return "Inverter: daya " + kw(r[0]) + " kW muncul dua kali.";
-      sk[r[0]] = 1;
+    for (const brand of (["abb", "cue"] as const)) {
+      const sk: Record<string, number> = {};
+      const list = (W.INV && W.INV[brand]) || [];
+      for (const r of list) {
+        if (!(r[0] > 0)) return "Inverter " + IVB[brand] + ": ada baris dengan kW kosong.";
+        if (sk[r[0]]) return "Inverter " + IVB[brand] + ": kW " + kw(r[0]) + " muncul dua kali.";
+        sk[r[0]] = 1;
+      }
     }
     for (const a of ["DOL", "SD", "VSD"]) for (const b in W[a]) {
       const seen: Record<string, number> = {};
@@ -879,7 +939,10 @@ export function initPanelCalculator(): () => void {
     const e = check();
     if (e) { msg = e; bad = true; render(); return; }
     for (const a of ["DOL", "SD", "VSD"]) for (const b in W[a]) W[a][b].sort((x: number[], y: number[]) => x[0] - y[0]);
-    if (W.INV) W.INV.sort((x: number[], y: number[]) => x[0] - y[0]);
+    if (W.INV) {
+      if (Array.isArray(W.INV.abb)) W.INV.abb.sort((x: any[], y: any[]) => x[0] - y[0]);
+      if (Array.isArray(W.INV.cue)) W.INV.cue.sort((x: any[], y: any[]) => x[0] - y[0]);
+    }
     const u = new Date().toISOString();
     const out = { DOL: W.DOL, SD: W.SD, VSD: W.VSD, SENSOR: W.SENSOR, INV: W.INV, disc: AW.disc, sales: AW.sales, adm: AW.adm || ADMH, sheetUrl: SHEET.url, sheetToken: SHEET.token, updatedAt: u };
     try {
@@ -910,50 +973,94 @@ export function initPanelCalculator(): () => void {
     else if (a === "close-paste") { pastePanel = ""; pasteText = ""; }
     else if (a === "apply-paste-merge" || a === "apply-paste-replace") {
       if (!pastePanel) return;
-      const parsed = parseBulkExcelRows(pasteText);
       const target = pastePanel;
-      if (!parsed.length) {
-        pasteNoticeTarget = target;
-        pasteNoticeBad = true;
-        pasteNotice = "Data tidak terbaca. Pastikan setiap baris berisi Daya (kW) dan Harga.";
-        render();
-        const ta = $("adm-paste-ta") as HTMLTextAreaElement | null;
-        if (ta) ta.focus();
-        return;
-      }
-      const arr: number[][] = target === "inv" ? W.INV : W[t][s];
-      const changedKws = new Set<number>();
-      if (a === "apply-paste-replace") {
-        arr.length = 0;
-        for (const item of parsed) {
-          arr.push([item.k, item.c1, item.c2 ?? 0]);
-          changedKws.add(item.k);
+      if (target === "inv") {
+        const parsedInv = parseBulkInvRows(pasteText);
+        if (!parsedInv.length) {
+          pasteNoticeTarget = "inv";
+          pasteNoticeBad = true;
+          pasteNotice = "Data tidak terbaca. Pastikan tiap baris berisi kW, Nama Barang, dan Price (Nett).";
+          render();
+          const ta = $("adm-paste-ta") as HTMLTextAreaElement | null;
+          if (ta) ta.focus();
+          return;
         }
-      } else {
-        for (const item of parsed) {
-          const existing = arr.find(r => Math.abs(r[0] - item.k) < 0.001);
-          if (existing) {
-            existing[1] = item.c1;
-            if (item.c2 !== null) existing[2] = item.c2;
-          } else {
-            arr.push([item.k, item.c1, item.c2 ?? 0]);
+        const arr: any[][] = W.INV[admInv];
+        const changedKws = new Set<number>();
+        if (a === "apply-paste-replace") {
+          arr.length = 0;
+          for (const item of parsedInv) {
+            arr.push([item.k, item.name ?? "", item.price]);
+            changedKws.add(item.k);
           }
-          changedKws.add(item.k);
+        } else {
+          for (const item of parsedInv) {
+            const existing = arr.find(r => Math.abs(r[0] - item.k) < 0.001);
+            if (existing) {
+              if (item.name !== null) existing[1] = item.name;
+              existing[2] = item.price;
+            } else {
+              arr.push([item.k, item.name ?? "", item.price]);
+            }
+            changedKws.add(item.k);
+          }
         }
+        arr.sort((x: any[], y: any[]) => x[0] - y[0]);
+        arr.forEach((r, idx) => {
+          for (const ck of changedKws) {
+            if (Math.abs(r[0] - ck) < 0.001) { pastedInvRows.add(idx); break; }
+          }
+        });
+        dirty = true;
+        pastePanel = "";
+        pasteText = "";
+        pasteNoticeTarget = "inv";
+        pasteNoticeBad = false;
+        pasteNotice = parsedInv.length + " baris dari Excel berhasil " + (a === "apply-paste-replace" ? "menggantikan tabel " : "diterapkan ke ") + "Inverter " + IVB[admInv] + ".";
+      } else {
+        const parsed = parseBulkExcelRows(pasteText);
+        if (!parsed.length) {
+          pasteNoticeTarget = "panel";
+          pasteNoticeBad = true;
+          pasteNotice = "Data tidak terbaca. Pastikan setiap baris berisi Daya (kW) dan Harga.";
+          render();
+          const ta = $("adm-paste-ta") as HTMLTextAreaElement | null;
+          if (ta) ta.focus();
+          return;
+        }
+        const arr: number[][] = W[t][s];
+        const changedKws = new Set<number>();
+        if (a === "apply-paste-replace") {
+          arr.length = 0;
+          for (const item of parsed) {
+            arr.push([item.k, item.c1, item.c2 ?? 0]);
+            changedKws.add(item.k);
+          }
+        } else {
+          for (const item of parsed) {
+            const existing = arr.find(r => Math.abs(r[0] - item.k) < 0.001);
+            if (existing) {
+              existing[1] = item.c1;
+              if (item.c2 !== null) existing[2] = item.c2;
+            } else {
+              arr.push([item.k, item.c1, item.c2 ?? 0]);
+            }
+            changedKws.add(item.k);
+          }
+        }
+        arr.sort((x: number[], y: number[]) => x[0] - y[0]);
+        arr.forEach((r, idx) => {
+          for (const ck of changedKws) {
+            if (Math.abs(r[0] - ck) < 0.001) { pastedPanelRows.add(idx); break; }
+          }
+        });
+        dirty = true;
+        pastePanel = "";
+        pasteText = "";
+        pasteNoticeTarget = "panel";
+        pasteNoticeBad = false;
+        pasteNotice = parsed.length + " baris dari Excel berhasil " + (a === "apply-paste-replace" ? "menggantikan tabel " : "diterapkan ke ") + N[t] + " · " + S[s] + ".";
       }
-      arr.sort((x: number[], y: number[]) => x[0] - y[0]);
-      const markSet = target === "inv" ? pastedInvRows : pastedPanelRows;
-      arr.forEach((r, idx) => {
-        for (const ck of changedKws) {
-          if (Math.abs(r[0] - ck) < 0.001) { markSet.add(idx); break; }
-        }
-      });
-      dirty = true;
-      pastePanel = "";
-      pasteText = "";
-      pasteNoticeTarget = target;
-      pasteNoticeBad = false;
-      pasteNotice = parsed.length + " baris dari Excel berhasil " + (a === "apply-paste-replace" ? "menggantikan tabel " : "diterapkan ke ") + (target === "inv" ? "Harga Inverter." : N[t] + " · " + S[s] + ".");
     }
     else if (a === "open-cfg") {
       if (closingTimer !== null) { window.clearTimeout(closingTimer); closingTimer = null; }
@@ -1000,8 +1107,9 @@ export function initPanelCalculator(): () => void {
     else if (a === "add") { W[t][s].push([0, 0, 0]); dirty = true; pasteNotice = ""; }
     else if (a === "del") { W[t][s].splice(+v, 1); dirty = true; pasteNotice = ""; }
     else if (a === "iv") { inv = v; }
-    else if (a === "addi") { W.INV.push([0, 0, 0]); dirty = true; pasteNotice = ""; }
-    else if (a === "deli") { W.INV.splice(+v, 1); dirty = true; pasteNotice = ""; }
+    else if (a === "admi") { admInv = v === "cue" ? "cue" : "abb"; pasteText = ""; if (pasteNoticeTarget === "inv") pasteNotice = ""; }
+    else if (a === "addi") { W.INV[admInv].push([0, "", 0]); dirty = true; pasteNotice = ""; }
+    else if (a === "deli") { W.INV[admInv].splice(+v, 1); dirty = true; pasteNotice = ""; }
     else if (a === "addc") { if (addCart()) return; }
     else if (a === "selrole") { lsel = v; lerr = ""; aerr = ""; }
     else if (a === "lsales") { loginSales(); return; }
@@ -1054,10 +1162,11 @@ export function initPanelCalculator(): () => void {
     }
     if (el.dataset.sh !== undefined) { (SHEET as any)[el.dataset.sh] = el.value.trim(); dirty = true; return; }
     if (el.dataset.jf !== undefined) {
-      const r = W.INV[+(el.dataset.ji || 0)];
+      const r = W.INV[admInv] && W.INV[admInv][+(el.dataset.ji || 0)];
       if (r) {
         if (el.dataset.jf === "k") r[0] = parseFloat(String(el.value).replace(",", ".")) || 0;
-        else r[el.dataset.jf === "a" ? 1 : 2] = fmtIntInput(el as HTMLInputElement);
+        else if (el.dataset.jf === "n") r[1] = el.value;
+        else r[2] = fmtIntInput(el as HTMLInputElement);
         dirty = true;
       }
       return;
@@ -1118,15 +1227,19 @@ export function initPanelCalculator(): () => void {
         }
       } else if (isInvCell) {
         const idx = +(el.dataset.ji || 0);
-        const r = W.INV[idx];
+        const r = W.INV[admInv] && W.INV[admInv][idx];
         if (!r) return;
         if (el.dataset.jf === "k") {
           const v = parseIdKw(cell);
           r[0] = v;
           el.value = v ? kw(v) : "";
+        } else if (el.dataset.jf === "n") {
+          const v = String(cell || "").trim();
+          r[1] = v;
+          el.value = v;
         } else {
           const v = parseIdPrice(cell);
-          r[el.dataset.jf === "c" ? 2 : 1] = v;
+          r[2] = v;
           el.value = fmtNum(v);
         }
       } else if (isSensorCell) {
@@ -1170,24 +1283,25 @@ export function initPanelCalculator(): () => void {
     } else if (isInvCell) {
       const startRow = +(el.dataset.ji || 0);
       const field = el.dataset.jf!;
-      const startCol = field === "k" ? 0 : field === "c" ? 2 : 1;
-      const arr = W.INV;
+      const startCol = field === "k" ? 0 : field === "n" ? 1 : 2;
+      const arr = W.INV[admInv];
       for (let rOff = 0; rOff < dataRows.length; rOff++) {
         const targetRow = startRow + rOff;
-        while (arr.length <= targetRow) arr.push([0, 0, 0]);
+        while (arr.length <= targetRow) arr.push([0, "", 0]);
         const rowCells = dataRows[rOff];
         for (let cOff = 0; cOff < rowCells.length; cOff++) {
           const targetCol = startCol + cOff;
           if (targetCol > 2) break;
           if (targetCol === 0) arr[targetRow][0] = parseIdKw(rowCells[cOff]);
-          else arr[targetRow][targetCol] = parseIdPrice(rowCells[cOff]);
+          else if (targetCol === 1) arr[targetRow][1] = String(rowCells[cOff] || "").trim();
+          else arr[targetRow][2] = parseIdPrice(rowCells[cOff]);
         }
         pastedInvRows.add(targetRow);
       }
       dirty = true;
       pasteNoticeTarget = "inv";
       pasteNoticeBad = false;
-      pasteNotice = dataRows.length + " baris ditempel dari Excel ke Harga Inverter.";
+      pasteNotice = dataRows.length + " baris ditempel dari Excel ke Inverter " + IVB[admInv] + ".";
       render();
       const refEl = document.querySelector('#m input[data-ji="' + startRow + '"][data-jf="' + field + '"]') as HTMLInputElement | null;
       if (refEl) refEl.focus();
@@ -1302,8 +1416,8 @@ export function initPanelCalculator(): () => void {
     try {
       const r = await fetch("data.json?v=" + Date.now(), { cache: "no-store" });
       const d = await r.json();
-      if (d && d.DOL && d.SD && d.VSD) { D = d; if (!D.SENSOR) D.SENSOR = mkS(); if (!D.INV) D.INV = mkI(); src = "live"; W = cp(D); }
-      A = { disc: (d.disc == null ? 40 : d.disc), sales: d.sales || [] }; AW = cp(A);
+      if (d && d.DOL && d.SD && d.VSD) { D = d; if (!D.SENSOR) D.SENSOR = mkS(); D.INV = normInv(d.INV); src = "live"; W = cp(D); }
+      A = { disc: 0, sales: d.sales || [] }; AW = cp(A);
       if (d.adm) { ADMH = d.adm; AW.adm = d.adm; }
       SHEET.url = d.sheetUrl || ""; SHEET.token = d.sheetToken || "";
       upd = d.updatedAt || "";
