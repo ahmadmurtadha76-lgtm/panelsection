@@ -1,4 +1,5 @@
 import {
+  FIREBASE_PROJECT_ID,
   auth,
   loadCloudData,
   saveCloudData,
@@ -103,6 +104,7 @@ export function initPanelCalculator(): () => void {
   let pastedInvRows = new Set<number>();
   let role = "", who = "", lerr = "", aerr = "", pub = false;
   let savingCloud = false;
+  let unauthDomain = "";
   let disposed = false;
   let unsubCloud: (() => void) | null = null;
   let A: { disc: number; sales: Array<{ n: string; h: string }> } = { disc: 0, sales: [] };
@@ -927,12 +929,15 @@ export function initPanelCalculator(): () => void {
       + '<div>' + rows.map((r: number[], i: number) => '<div class="er' + (pastedPanelRows.has(i) ? ' just-pasted' : '') + '"><input data-i="' + i + '" data-f="k" inputmode="decimal" aria-label="Daya kW" value="' + (r[0] ? kw(r[0]) : "") + '"><input data-i="' + i + '" data-f="p" inputmode="numeric" aria-label="Harga Standard Rp" value="' + fmtNum(r[1]) + '"><input data-i="' + i + '" data-f="q" inputmode="numeric" aria-label="Harga Premium Rp" value="' + fmtNum(r[2]) + '"><button class="btn" data-a="del" data-v="' + i + '">Hapus</button></div>').join("") + '</div>'
       + '<div class="bar"><button class="btn" data-a="add">Tambah baris</button></div>'
       + '<p class="adm-tip">Tips: Bisa langsung tekan Ctrl+V dari Excel di sel tabel mana saja (1 atau banyak baris sekaligus).</p></section>';
+    const domainHelp = bad && unauthDomain
+      ? '<div style="margin-top:8px"><a href="https://console.firebase.google.com/project/' + encodeURIComponent(FIREBASE_PROJECT_ID) + '/authentication/settings" target="_blank" rel="noopener noreferrer" style="font-weight:600;text-decoration:underline">Buka Pengaturan Authorized Domains di Firebase Console &rarr;</a></div>'
+      : '';
     return top
-      + (msg ? '<div class="msg ' + (bad ? "bad" : "ok") + '" style="margin-top:0;margin-bottom:20px">' + esc(msg) + '</div>' : '')
+      + (msg ? '<div class="msg ' + (bad ? "bad" : "ok") + '" style="margin-top:0;margin-bottom:20px">' + esc(msg) + domainHelp + '</div>' : '')
       + '<div class="adm-grid">' + panel
       + '<div class="adm-stack">' + invAdmin() + sensorAdmin() + accAdmin() + '</div></div>'
       + '<div class="sbar"><div class="srow">' + saveBtn + saveMeta + '</div>'
-      + (msg ? '<div class="msg ' + (bad ? "bad" : "ok") + '">' + esc(msg) + '</div>' : '') + '</div>';
+      + (msg ? '<div class="msg ' + (bad ? "bad" : "ok") + '">' + esc(msg) + domainHelp + '</div>' : '') + '</div>';
   }
 
   function modal() {
@@ -1023,6 +1028,11 @@ export function initPanelCalculator(): () => void {
       const parsed = JSON.parse(raw) as { error?: string };
       if (parsed && typeof parsed.error === "string") inner = parsed.error;
     } catch { /* ignore */ }
+    if (inner.includes("unauthorized-domain")) {
+      const host = typeof window !== "undefined" ? window.location.hostname : "";
+      unauthDomain = host || "domain ini";
+      return "Domain \"" + unauthDomain + "\" belum terdaftar di Firebase Authentication (Authorized domains). Tambahkan domain tersebut di Firebase Console lalu tekan Simpan lagi.";
+    }
     if (inner.includes("popup-closed-by-user") || inner.includes("cancelled-popup-request")) {
       return "Login Google dibatalkan. Silakan masuk dengan akun Google admin untuk menyimpan.";
     }
@@ -1043,13 +1053,14 @@ export function initPanelCalculator(): () => void {
   async function save() {
     if (savingCloud) return;
     const e = check();
-    if (e) { msg = e; bad = true; render(); return; }
+    if (e) { unauthDomain = ""; msg = e; bad = true; render(); return; }
     for (const a of ["DOL", "SD", "VSD"]) for (const b in W[a]) W[a][b].sort((x: number[], y: number[]) => x[0] - y[0]);
     if (W.INV) {
       if (Array.isArray(W.INV.abb)) W.INV.abb.sort((x: any[], y: any[]) => x[0] - y[0]);
       if (Array.isArray(W.INV.cue)) W.INV.cue.sort((x: any[], y: any[]) => x[0] - y[0]);
     }
     savingCloud = true;
+    unauthDomain = "";
     msg = "";
     bad = false;
     render();
@@ -1256,7 +1267,7 @@ export function initPanelCalculator(): () => void {
     else if (a === "wa") { wa(); return; }
     else if (a === "save") { save(); return; }
     else if (a === "close") { copied = ""; }
-    msg = ""; if (a !== "close") copied = "";
+    msg = ""; unauthDomain = ""; if (a !== "close") copied = "";
     void dirty;
     render();
     if (a === "toggle-paste" && pastePanel) {
