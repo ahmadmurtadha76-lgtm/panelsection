@@ -110,6 +110,41 @@ export function initPanelCalculator(): () => void {
     }
   };
 
+  const LS = {
+    key: "panel_pricelist_draft_v1",
+    get() {
+      try { return JSON.parse(localStorage.getItem(this.key) || "null"); } catch { return null; }
+    },
+    set(v: any) {
+      try {
+        if (v) localStorage.setItem(this.key, JSON.stringify(v));
+        else localStorage.removeItem(this.key);
+      } catch { /* ignore */ }
+    }
+  };
+
+  function syncDraftToLive(savedAt?: string) {
+    const stamp = savedAt || new Date().toISOString();
+    const out = {
+      DOL: W.DOL,
+      SD: W.SD,
+      VSD: W.VSD,
+      SENSOR: W.SENSOR,
+      INV: W.INV,
+      disc: AW.disc,
+      sales: AW.sales,
+      adm: AW.adm || ADMH,
+      sheetUrl: SHEET.url,
+      sheetToken: SHEET.token,
+      updatedAt: stamp
+    };
+    D = cp(out);
+    A = { disc: out.disc, sales: out.sales };
+    ADMH = out.adm;
+    upd = stamp;
+    LS.set(out);
+  }
+
   async function hs(x: string) {
     const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("panel:" + x));
     return [...new Uint8Array(b)].map(c => c.toString(16).padStart(2, "0")).join("");
@@ -307,7 +342,7 @@ export function initPanelCalculator(): () => void {
     if (AW.sales.some(a => a.n === n)) { msg = "Nama sales sudah ada."; bad = true; render(); return; }
     try {
       AW.sales.push({ n, h: await hs(n + ":" + p) });
-      dirty = true; msg = "Akun ditambahkan. Tekan Unduh data.json."; bad = false;
+      dirty = true; syncDraftToLive(); msg = "Akun ditambahkan & aktif di browser ini. Tekan Unduh data.json untuk simpan permanen."; bad = false;
     } catch {
       msg = "Gagal membuat akun."; bad = true;
     }
@@ -327,7 +362,7 @@ export function initPanelCalculator(): () => void {
     if (p.length < 8) { msg = "Password admin minimal 8 karakter."; bad = true; render(); return; }
     try {
       AW.adm = await hs("admin:" + p);
-      dirty = true; msg = "Password admin diganti. Tekan Unduh data.json lalu upload ke GitHub."; bad = false;
+      dirty = true; syncDraftToLive(); msg = "Password admin diganti. Tekan Unduh data.json untuk simpan permanen."; bad = false;
     } catch {
       msg = "Gagal mengganti password."; bad = true;
     }
@@ -372,7 +407,10 @@ export function initPanelCalculator(): () => void {
 
   function invInfo(kVal: number, iv: string): { name: string; price: number } {
     const list = (D.INV && D.INV[iv]) || [];
-    const row = Array.isArray(list) ? list.find((r: any[]) => r[0] == kVal) : null;
+    const target = Number(kVal) || 0;
+    const row = Array.isArray(list)
+      ? list.find((r: any[]) => Math.abs((Number(r[0]) || 0) - target) < 0.001)
+      : null;
     return row ? { name: String(row[1] || "").trim(), price: Number(row[2]) || 0 } : { name: "", price: 0 };
   }
 
@@ -863,7 +901,7 @@ export function initPanelCalculator(): () => void {
   function adminView() {
     const saveMeta = upd ? '<span class="note" style="margin-top:0">Terakhir disimpan: ' + new Date(upd).toLocaleString("id-ID") + '</span>' : '';
     const top = '<div class="adm-top"><div class="adm-top-l"><h1>Kelola harga</h1><a class="ub-link" href="#harga">&larr; Kembali ke halaman harga</a>'
-      + '<p class="sub">Ubah, tambah, atau hapus baris, lalu tekan Unduh data.json dan upload file ke GitHub agar berlaku untuk semua orang.</p></div>'
+      + '<p class="sub">Semua perubahan langsung aktif di kalkulator perangkat ini. Untuk berlaku permanen bagi semua pengguna, tekan Unduh data.json lalu ganti file data.json di repository.</p></div>'
       + '<div class="adm-top-r"><button class="btn pri" data-a="save">Unduh data.json</button>' + saveMeta + '</div></div>';
     const rows = W[t][s];
     const panel = '<section class="ac"><h2>Harga panel</h2>'
@@ -949,7 +987,8 @@ export function initPanelCalculator(): () => void {
       const bl = new Blob([JSON.stringify(out, null, 1)], { type: "application/json" });
       const a = document.createElement("a"); a.href = URL.createObjectURL(bl); a.download = "data.json"; document.body.appendChild(a); a.click(); a.remove();
       D = cp(out); A = { disc: out.disc, sales: out.sales }; ADMH = out.adm; upd = u; dirty = false;
-      msg = "File data.json sudah diunduh. Upload file itu ke GitHub (ganti data.json yang lama) supaya harga baru berlaku untuk semua orang."; bad = false;
+      LS.set(out);
+      msg = "File data.json sudah diunduh & perubahan langsung aktif. Upload file data.json tersebut ke project agar berlaku untuk semua orang."; bad = false;
     } catch (err: any) {
       msg = "Gagal membuat file: " + ((err && err.message) || "coba lagi."); bad = true;
     }
@@ -1012,6 +1051,7 @@ export function initPanelCalculator(): () => void {
           }
         });
         dirty = true;
+        syncDraftToLive();
         pastePanel = "";
         pasteText = "";
         pasteNoticeTarget = "inv";
@@ -1055,6 +1095,7 @@ export function initPanelCalculator(): () => void {
           }
         });
         dirty = true;
+        syncDraftToLive();
         pastePanel = "";
         pasteText = "";
         pasteNoticeTarget = "panel";
@@ -1104,12 +1145,12 @@ export function initPanelCalculator(): () => void {
         pq = it.qty || 1; pmErr = ""; cartOpen = false; cfgOpen = true; cfgExpanded = false; cfgAnim = true;
       }
     }
-    else if (a === "add") { W[t][s].push([0, 0, 0]); dirty = true; pasteNotice = ""; }
-    else if (a === "del") { W[t][s].splice(+v, 1); dirty = true; pasteNotice = ""; }
+    else if (a === "add") { W[t][s].push([0, 0, 0]); dirty = true; syncDraftToLive(); pasteNotice = ""; }
+    else if (a === "del") { W[t][s].splice(+v, 1); dirty = true; syncDraftToLive(); pasteNotice = ""; }
     else if (a === "iv") { inv = v; }
     else if (a === "admi") { admInv = v === "cue" ? "cue" : "abb"; pasteText = ""; if (pasteNoticeTarget === "inv") pasteNotice = ""; }
-    else if (a === "addi") { W.INV[admInv].push([0, "", 0]); dirty = true; pasteNotice = ""; }
-    else if (a === "deli") { W.INV[admInv].splice(+v, 1); dirty = true; pasteNotice = ""; }
+    else if (a === "addi") { W.INV[admInv].push([0, "", 0]); dirty = true; syncDraftToLive(); pasteNotice = ""; }
+    else if (a === "deli") { W.INV[admInv].splice(+v, 1); dirty = true; syncDraftToLive(); pasteNotice = ""; }
     else if (a === "addc") { if (addCart()) return; }
     else if (a === "selrole") { lsel = v; lerr = ""; aerr = ""; }
     else if (a === "lsales") { loginSales(); return; }
@@ -1118,7 +1159,7 @@ export function initPanelCalculator(): () => void {
     else if (a === "addacc") { addAcc(); return; }
     else if (a === "setadm") { setAdm(); return; }
     else if (a === "shtest") { shTest(); return; }
-    else if (a === "delacc") { AW.sales.splice(+v, 1); dirty = true; }
+    else if (a === "delacc") { AW.sales.splice(+v, 1); dirty = true; syncDraftToLive(); }
     else if (a === "inc") { cart[+v].qty++; }
     else if (a === "dec") { if (cart[+v].qty > 1) cart[+v].qty--; }
     else if (a === "rm") { cart.splice(+v, 1); if (!cart.length) cartOpen = false; }
@@ -1160,7 +1201,7 @@ export function initPanelCalculator(): () => void {
       if (prevEl) prevEl.innerHTML = pastePreviewHtml(pasteText, pastePanel);
       return;
     }
-    if (el.dataset.sh !== undefined) { (SHEET as any)[el.dataset.sh] = el.value.trim(); dirty = true; return; }
+    if (el.dataset.sh !== undefined) { (SHEET as any)[el.dataset.sh] = el.value.trim(); dirty = true; syncDraftToLive(); return; }
     if (el.dataset.jf !== undefined) {
       const r = W.INV[admInv] && W.INV[admInv][+(el.dataset.ji || 0)];
       if (r) {
@@ -1168,12 +1209,13 @@ export function initPanelCalculator(): () => void {
         else if (el.dataset.jf === "n") r[1] = el.value;
         else r[2] = fmtIntInput(el as HTMLInputElement);
         dirty = true;
+        syncDraftToLive();
       }
       return;
     }
     if (el.dataset.pm !== undefined) { pm[el.dataset.pm] = el.value; return; }
     if (el.dataset.of !== undefined) { if (ofm) ofm[el.dataset.of] = el.value; return; }
-    if (el.dataset.ad !== undefined) { AW.disc = Math.max(0, Math.min(100, parseInt(el.value, 10) || 0)); dirty = true; return; }
+    if (el.dataset.ad !== undefined) { AW.disc = Math.max(0, Math.min(100, parseInt(el.value, 10) || 0)); dirty = true; syncDraftToLive(); return; }
     if (el.dataset.pq !== undefined) {
       pq = Math.max(1, Math.min(999, parseInt(el.value, 10) || 1));
       const rootEl = $("m");
@@ -1186,12 +1228,13 @@ export function initPanelCalculator(): () => void {
       return;
     }
     if (el.dataset.q) { (qs as any)[el.dataset.q] = el.value; return; }
-    if (el.dataset.sk) { W.SENSOR[el.dataset.sk][el.dataset.sn || ""] = fmtIntInput(el as HTMLInputElement); dirty = true; return; }
+    if (el.dataset.sk) { W.SENSOR[el.dataset.sk][el.dataset.sn || ""] = fmtIntInput(el as HTMLInputElement); dirty = true; syncDraftToLive(); return; }
     if (el.dataset.i === undefined) return;
     const r = W[t][s][+el.dataset.i];
     if (el.dataset.f === "k") r[0] = parseFloat(String(el.value).replace(",", ".")) || 0;
     else r[el.dataset.f === "q" ? 2 : 1] = fmtIntInput(el as HTMLInputElement);
     dirty = true;
+    syncDraftToLive();
   };
 
   const onPaste = (ev: ClipboardEvent) => {
@@ -1248,6 +1291,7 @@ export function initPanelCalculator(): () => void {
         el.value = fmtNum(v);
       }
       dirty = true;
+      syncDraftToLive();
       return;
     }
 
@@ -1274,6 +1318,7 @@ export function initPanelCalculator(): () => void {
         pastedPanelRows.add(targetRow);
       }
       dirty = true;
+      syncDraftToLive();
       pasteNoticeTarget = "panel";
       pasteNoticeBad = false;
       pasteNotice = dataRows.length + " baris ditempel dari Excel ke " + N[t] + " · " + S[s] + ".";
@@ -1299,6 +1344,7 @@ export function initPanelCalculator(): () => void {
         pastedInvRows.add(targetRow);
       }
       dirty = true;
+      syncDraftToLive();
       pasteNoticeTarget = "inv";
       pasteNoticeBad = false;
       pasteNotice = dataRows.length + " baris ditempel dari Excel ke Inverter " + IVB[admInv] + ".";
@@ -1314,6 +1360,7 @@ export function initPanelCalculator(): () => void {
         W.SENSOR[sk][SN[startRow + rOff]] = parseIdPrice(dataRows[rOff][0] || "");
       }
       dirty = true;
+      syncDraftToLive();
       render();
       const refEl = document.querySelector('#m input[data-sk="' + sk + '"][data-sn="' + sn + '"]') as HTMLInputElement | null;
       if (refEl) refEl.focus();
@@ -1422,6 +1469,26 @@ export function initPanelCalculator(): () => void {
       SHEET.url = d.sheetUrl || ""; SHEET.token = d.sheetToken || "";
       upd = d.updatedAt || "";
     } catch { /* ignore */ }
+    const draft = LS.get();
+    if (draft && draft.DOL && draft.SD && draft.VSD) {
+      const draftTs = Date.parse(draft.updatedAt || "");
+      const fileTs = Date.parse(upd || "");
+      if (!Number.isFinite(fileTs) || (Number.isFinite(draftTs) && draftTs > fileTs)) {
+        D = draft;
+        if (!D.SENSOR) D.SENSOR = mkS();
+        D.INV = normInv(draft.INV);
+        W = cp(D);
+        A = { disc: 0, sales: draft.sales || A.sales };
+        AW = cp(A);
+        if (draft.adm) { ADMH = draft.adm; AW.adm = draft.adm; }
+        SHEET.url = draft.sheetUrl ?? SHEET.url;
+        SHEET.token = draft.sheetToken ?? SHEET.token;
+        upd = draft.updatedAt || upd;
+        dirty = true;
+      } else {
+        LS.set(null);
+      }
+    }
     ready = true;
     tryRestore(); render();
   })();

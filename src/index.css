@@ -1017,7 +1017,7 @@ body {
 
 .er-head.er-inv-head,
 .er.er-inv {
-  grid-template-columns: 68px minmax(0, 1.45fr) minmax(0, 1fr) 74px;
+  grid-template-columns: 64px minmax(0, 1.75fr) minmax(0, 0.95fr) 70px;
 }
 
 .er.er-inv input[data-jf="n"] {
