@@ -1,3 +1,13 @@
+import {
+  auth,
+  loadCloudData,
+  saveCloudData,
+  signOutGoogleAdmin,
+  subscribeCloudData,
+  type CloudPricelistData,
+  type CloudSettingsData,
+} from './firebase';
+
 // Exact 1:1 port of the original Panel Sizing Calculator script without modifying any logic.
 export function initPanelCalculator(): () => void {
   const DEF: any = {
@@ -92,6 +102,9 @@ export function initPanelCalculator(): () => void {
   let pastedPanelRows = new Set<number>();
   let pastedInvRows = new Set<number>();
   let role = "", who = "", lerr = "", aerr = "", pub = false;
+  let savingCloud = false;
+  let disposed = false;
+  let unsubCloud: (() => void) | null = null;
   let A: { disc: number; sales: Array<{ n: string; h: string }> } = { disc: 0, sales: [] };
   let AW: { disc: number; sales: Array<{ n: string; h: string }>; adm?: string } = { disc: 0, sales: [] };
   const dp = () => 0;
@@ -342,7 +355,7 @@ export function initPanelCalculator(): () => void {
     if (AW.sales.some(a => a.n === n)) { msg = "Nama sales sudah ada."; bad = true; render(); return; }
     try {
       AW.sales.push({ n, h: await hs(n + ":" + p) });
-      dirty = true; syncDraftToLive(); msg = "Akun ditambahkan & aktif di browser ini. Tekan Unduh data.json untuk simpan permanen."; bad = false;
+      dirty = true; syncDraftToLive(); msg = "Akun ditambahkan. Tekan Simpan untuk menyimpan permanen ke server."; bad = false;
     } catch {
       msg = "Gagal membuat akun."; bad = true;
     }
@@ -362,7 +375,7 @@ export function initPanelCalculator(): () => void {
     if (p.length < 8) { msg = "Password admin minimal 8 karakter."; bad = true; render(); return; }
     try {
       AW.adm = await hs("admin:" + p);
-      dirty = true; syncDraftToLive(); msg = "Password admin diganti. Tekan Unduh data.json untuk simpan permanen."; bad = false;
+      dirty = true; syncDraftToLive(); msg = "Password admin diganti. Tekan Simpan untuk menyimpan permanen ke server."; bad = false;
     } catch {
       msg = "Gagal mengganti password."; bad = true;
     }
@@ -889,7 +902,7 @@ export function initPanelCalculator(): () => void {
         + '</button>';
     }).join("");
     return '<h1>Panel Sizing Calculator</h1><p class="sub">Pilih tipe starter panel untuk memulai konfigurasi spesifikasi dan menghitung estimasi harga.</p>' + userBar()
-      + (ready && src !== "live" ? '<p class="warn">Data harga gagal dimuat (data.json tidak ditemukan). Hubungi admin.</p>' : '')
+      + (ready && src !== "live" ? '<p class="warn">Data harga gagal dimuat. Periksa koneksi internet atau hubungi admin.</p>' : '')
       + '<div class="starter-grid">' + cards + '</div>'
       + '<p class="note">Harga mengacu pada Pricelist Panel.' + (role === "admin" ? ' <a href="#admin">Kelola harga</a>' : '') + '</p>';
   }
@@ -900,9 +913,10 @@ export function initPanelCalculator(): () => void {
 
   function adminView() {
     const saveMeta = upd ? '<span class="note" style="margin-top:0">Terakhir disimpan: ' + new Date(upd).toLocaleString("id-ID") + '</span>' : '';
+    const saveBtn = '<button type="button" class="btn pri" data-a="save"' + (savingCloud ? ' disabled' : '') + '>' + (savingCloud ? 'Menyimpan...' : 'Simpan') + '</button>';
     const top = '<div class="adm-top"><div class="adm-top-l"><h1>Kelola harga</h1><a class="ub-link" href="#harga">&larr; Kembali ke halaman harga</a>'
-      + '<p class="sub">Semua perubahan langsung aktif di kalkulator perangkat ini. Untuk berlaku permanen bagi semua pengguna, tekan Unduh data.json lalu ganti file data.json di repository.</p></div>'
-      + '<div class="adm-top-r"><button class="btn pri" data-a="save">Unduh data.json</button>' + saveMeta + '</div></div>';
+      + '<p class="sub">Semua perubahan langsung aktif untuk pratinjau di perangkat ini. Tekan tombol Simpan agar tersimpan permanen dan sinkron ke semua perangkat.</p></div>'
+      + '<div class="adm-top-r">' + saveBtn + saveMeta + '</div></div>';
     const rows = W[t][s];
     const panel = '<section class="ac"><h2>Harga panel</h2>'
       + seg("t", Object.keys(N).map(x => [x, N[x]]), t) + '<label>Seri</label>' + seg("s", [[1, "Single"], [2, "Double Booster"]], s)
@@ -917,7 +931,7 @@ export function initPanelCalculator(): () => void {
       + (msg ? '<div class="msg ' + (bad ? "bad" : "ok") + '" style="margin-top:0;margin-bottom:20px">' + esc(msg) + '</div>' : '')
       + '<div class="adm-grid">' + panel
       + '<div class="adm-stack">' + invAdmin() + sensorAdmin() + accAdmin() + '</div></div>'
-      + '<div class="sbar"><div class="srow"><button class="btn pri" data-a="save">Unduh data.json</button>' + saveMeta + '</div>'
+      + '<div class="sbar"><div class="srow">' + saveBtn + saveMeta + '</div>'
       + (msg ? '<div class="msg ' + (bad ? "bad" : "ok") + '">' + esc(msg) + '</div>' : '') + '</div>';
   }
 
@@ -973,7 +987,61 @@ export function initPanelCalculator(): () => void {
     return "";
   }
 
-  function save() {
+  function applyCloudPricelist(cloud: CloudPricelistData) {
+    src = "live";
+    if (dirty) return;
+    const baseSen = mkS();
+    D.DOL = cp(cloud.DOL);
+    D.SD = cp(cloud.SD);
+    D.VSD = cp(cloud.VSD);
+    D.SENSOR = {
+      suction: { ...baseSen.suction, ...(cloud.SENSOR?.suction || {}) },
+      discharge: { ...baseSen.discharge, ...(cloud.SENSOR?.discharge || {}) },
+    };
+    D.INV = normInv(cloud.INV);
+    W = cp(D);
+    if (cloud.updatedAt) upd = cloud.updatedAt;
+    LS.set(null);
+  }
+
+  function applyCloudSettings(cfg: CloudSettingsData) {
+    if (dirty) return;
+    A = { disc: 0, sales: cfg.sales || [] };
+    AW = cp(A);
+    if (cfg.adm) { ADMH = cfg.adm; AW.adm = cfg.adm; }
+    SHEET.url = cfg.sheetUrl || "";
+    SHEET.token = cfg.sheetToken || "";
+    if (cfg.updatedAt && (!upd || Date.parse(cfg.updatedAt) > Date.parse(upd))) {
+      upd = cfg.updatedAt;
+    }
+  }
+
+  function extractSaveErrorMessage(err: unknown): string {
+    const raw = err instanceof Error ? err.message : String(err || "");
+    let inner = raw;
+    try {
+      const parsed = JSON.parse(raw) as { error?: string };
+      if (parsed && typeof parsed.error === "string") inner = parsed.error;
+    } catch { /* ignore */ }
+    if (inner.includes("popup-closed-by-user") || inner.includes("cancelled-popup-request")) {
+      return "Login Google dibatalkan. Silakan masuk dengan akun Google admin untuk menyimpan.";
+    }
+    if (inner.includes("popup-blocked")) {
+      return "Popup login Google diblokir browser. Izinkan popup untuk situs ini lalu tekan Simpan lagi.";
+    }
+    if (inner.toLowerCase().includes("permission") || inner.includes("Missing or insufficient permissions")) {
+      const email = auth.currentUser?.email || "akun ini";
+      void signOutGoogleAdmin();
+      return "Akun Google (" + email + ") belum memiliki izin Admin. Tekan Simpan lagi dan pilih akun Google admin terdaftar.";
+    }
+    if (inner.includes("Quota exceeded")) {
+      return "Kuota harian database tercapai. Silakan coba lagi besok.";
+    }
+    return "Gagal menyimpan ke server: " + (inner || "periksa koneksi internet dan coba lagi.");
+  }
+
+  async function save() {
+    if (savingCloud) return;
     const e = check();
     if (e) { msg = e; bad = true; render(); return; }
     for (const a of ["DOL", "SD", "VSD"]) for (const b in W[a]) W[a][b].sort((x: number[], y: number[]) => x[0] - y[0]);
@@ -981,18 +1049,35 @@ export function initPanelCalculator(): () => void {
       if (Array.isArray(W.INV.abb)) W.INV.abb.sort((x: any[], y: any[]) => x[0] - y[0]);
       if (Array.isArray(W.INV.cue)) W.INV.cue.sort((x: any[], y: any[]) => x[0] - y[0]);
     }
-    const u = new Date().toISOString();
-    const out = { DOL: W.DOL, SD: W.SD, VSD: W.VSD, SENSOR: W.SENSOR, INV: W.INV, disc: AW.disc, sales: AW.sales, adm: AW.adm || ADMH, sheetUrl: SHEET.url, sheetToken: SHEET.token, updatedAt: u };
-    try {
-      const bl = new Blob([JSON.stringify(out, null, 1)], { type: "application/json" });
-      const a = document.createElement("a"); a.href = URL.createObjectURL(bl); a.download = "data.json"; document.body.appendChild(a); a.click(); a.remove();
-      D = cp(out); A = { disc: out.disc, sales: out.sales }; ADMH = out.adm; upd = u; dirty = false;
-      LS.set(out);
-      msg = "File data.json sudah diunduh & perubahan langsung aktif. Upload file data.json tersebut ke project agar berlaku untuk semua orang."; bad = false;
-    } catch (err: any) {
-      msg = "Gagal membuat file: " + ((err && err.message) || "coba lagi."); bad = true;
-    }
+    savingCloud = true;
+    msg = "";
+    bad = false;
     render();
+    try {
+      const saved = await saveCloudData({
+        DOL: W.DOL,
+        SD: W.SD,
+        VSD: W.VSD,
+        SENSOR: W.SENSOR,
+        INV: W.INV,
+        sales: AW.sales,
+        adm: AW.adm || ADMH,
+        sheetUrl: SHEET.url,
+        sheetToken: SHEET.token,
+      });
+      const u = saved.savedAt || new Date().toISOString();
+      const out = { DOL: W.DOL, SD: W.SD, VSD: W.VSD, SENSOR: W.SENSOR, INV: W.INV, disc: AW.disc, sales: AW.sales, adm: AW.adm || ADMH, sheetUrl: SHEET.url, sheetToken: SHEET.token, updatedAt: u };
+      D = cp(out); A = { disc: out.disc, sales: out.sales }; ADMH = out.adm; upd = u; dirty = false; src = "live";
+      LS.set(null);
+      msg = "Perubahan berhasil disimpan! Semua perangkat langsung memakai data terbaru.";
+      bad = false;
+    } catch (err) {
+      msg = extractSaveErrorMessage(err);
+      bad = true;
+    } finally {
+      savingCloud = false;
+      if (!disposed) render();
+    }
   }
 
   const onClick = (ev: MouseEvent) => {
@@ -1469,11 +1554,32 @@ export function initPanelCalculator(): () => void {
       SHEET.url = d.sheetUrl || ""; SHEET.token = d.sheetToken || "";
       upd = d.updatedAt || "";
     } catch { /* ignore */ }
+
+    let cloudPricelist: CloudPricelistData | null = null;
+    let cloudSettings: CloudSettingsData | null = null;
+    try {
+      const cloud = await loadCloudData();
+      cloudPricelist = cloud.pricelist;
+      cloudSettings = cloud.settings;
+    } catch { /* fallback to data.json / draft if cloud read fails */ }
+
+    const fileTs = Date.parse(upd || "") || 0;
+    const cloudPriceTs = Date.parse(cloudPricelist?.updatedAt || "") || 0;
+    const cloudSetTs = Date.parse(cloudSettings?.updatedAt || "") || 0;
+    const cloudMaxTs = Math.max(cloudPriceTs, cloudSetTs);
+    const baselineTs = Math.max(fileTs, cloudMaxTs);
+
+    if (cloudPricelist) {
+      applyCloudPricelist(cloudPricelist);
+    }
+    if (cloudSettings) {
+      applyCloudSettings(cloudSettings);
+    }
+
     const draft = LS.get();
     if (draft && draft.DOL && draft.SD && draft.VSD) {
       const draftTs = Date.parse(draft.updatedAt || "");
-      const fileTs = Date.parse(upd || "");
-      if (!Number.isFinite(fileTs) || (Number.isFinite(draftTs) && draftTs > fileTs)) {
+      if (Number.isFinite(draftTs) && draftTs > baselineTs) {
         D = draft;
         if (!D.SENSOR) D.SENSOR = mkS();
         D.INV = normInv(draft.INV);
@@ -1489,11 +1595,30 @@ export function initPanelCalculator(): () => void {
         LS.set(null);
       }
     }
+
+    if (disposed) return;
     ready = true;
-    tryRestore(); render();
+    tryRestore();
+    render();
+
+    unsubCloud = subscribeCloudData(
+      (nextPrice) => {
+        if (disposed) return;
+        applyCloudPricelist(nextPrice);
+        render();
+      },
+      (nextSettings) => {
+        if (disposed) return;
+        applyCloudSettings(nextSettings);
+        tryRestore();
+        render();
+      },
+    );
   })();
 
   return () => {
+    disposed = true;
+    if (unsubCloud) { unsubCloud(); unsubCloud = null; }
     if (closingTimer !== null) { window.clearTimeout(closingTimer); closingTimer = null; }
     document.removeEventListener("click", onClick);
     document.removeEventListener("change", onChange);

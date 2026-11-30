@@ -1,0 +1,142 @@
+{
+  "entities": {
+    "Pricelist": {
+      "title": "Pricelist",
+      "description": "Shared panel, sensor, and inverter pricing catalog managed by Admin and read by Sales calculators.",
+      "type": "object",
+      "properties": {
+        "DOL": {
+          "type": "object",
+          "description": "Direct On-Line panel prices keyed by series ('1' and '2')."
+        },
+        "SD": {
+          "type": "object",
+          "description": "Star-Delta panel prices keyed by series ('1' and '2')."
+        },
+        "VSD": {
+          "type": "object",
+          "description": "Variable Speed Drive panel prices keyed by series ('1' and '2')."
+        },
+        "SENSOR": {
+          "type": "object",
+          "description": "Unit prices for suction and discharge sensors."
+        },
+        "INV": {
+          "type": "object",
+          "description": "Inverter prices partitioned by brand ('abb' and 'cue')."
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the verified admin who saved this pricelist."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the pricelist was saved."
+        }
+      },
+      "required": [
+        "DOL",
+        "SD",
+        "VSD",
+        "SENSOR",
+        "INV",
+        "updatedByUid",
+        "updatedAt"
+      ]
+    },
+    "AppSettings": {
+      "title": "AppSettings",
+      "description": "Application account hashes and order spreadsheet endpoint settings managed by Admin.",
+      "type": "object",
+      "properties": {
+        "sales": {
+          "type": "array",
+          "description": "Bounded list of sales user accounts ({ n, h })."
+        },
+        "adm": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]+$",
+          "description": "SHA-256 hash of admin credentials."
+        },
+        "sheetUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional Google Apps Script webhook URL for submitted orders."
+        },
+        "sheetToken": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Optional shared token for the Google Apps Script webhook."
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the verified admin who saved these settings."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when settings were updated."
+        }
+      },
+      "required": [
+        "sales",
+        "adm",
+        "sheetUrl",
+        "sheetToken",
+        "updatedByUid",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Explicit admin allowlist record keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254,
+          "description": "Verified Google email address of the admin."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the admin record was created."
+        }
+      },
+      "required": [
+        "email",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/pricelists/{docId}": {
+      "schema": {
+        "$ref": "#/entities/Pricelist"
+      },
+      "description": "Stores the live pricelist document ('current') used by all clients."
+    },
+    "/app_settings/{docId}": {
+      "schema": {
+        "$ref": "#/entities/AppSettings"
+      },
+      "description": "Stores sales directory hashes and order webhook config ('config')."
+    },
+    "/admins/{userId}": {
+      "schema": {
+        "$ref": "#/entities/AdminUser"
+      },
+      "description": "Admin role membership documents keyed by Auth UID."
+    }
+  }
+}

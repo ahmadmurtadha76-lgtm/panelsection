@@ -1,0 +1,108 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email.lower() == 'ahmadmurtadha76@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidSeriesMap(m) {
+      return m is map
+        && m.keys().hasAll(['1', '2'])
+        && m.keys().hasOnly(['1', '2'])
+        && m['1'] is list && m['1'].size() <= 100
+        && m['2'] is list && m['2'].size() <= 100;
+    }
+
+    function isValidPricelist(data) {
+      return data.keys().hasAll(['DOL', 'SD', 'VSD', 'SENSOR', 'INV', 'updatedByUid', 'updatedAt'])
+        && data.keys().hasOnly(['DOL', 'SD', 'VSD', 'SENSOR', 'INV', 'updatedByUid', 'updatedAt'])
+        && isValidSeriesMap(data.DOL)
+        && isValidSeriesMap(data.SD)
+        && isValidSeriesMap(data.VSD)
+        && data.SENSOR is map
+        && data.SENSOR.keys().hasAll(['suction', 'discharge'])
+        && data.SENSOR.keys().hasOnly(['suction', 'discharge'])
+        && data.SENSOR.suction is map && data.SENSOR.suction.size() <= 30
+        && data.SENSOR.discharge is map && data.SENSOR.discharge.size() <= 30
+        && data.INV is map
+        && data.INV.keys().hasAll(['abb', 'cue'])
+        && data.INV.keys().hasOnly(['abb', 'cue'])
+        && data.INV.abb is list && data.INV.abb.size() <= 100
+        && data.INV.cue is list && data.INV.cue.size() <= 100
+        && data.updatedByUid is string
+        && data.updatedByUid == request.auth.uid
+        && isValidId(data.updatedByUid)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidAppSettings(data) {
+      return data.keys().hasAll(['sales', 'adm', 'sheetUrl', 'sheetToken', 'updatedByUid', 'updatedAt'])
+        && data.keys().hasOnly(['sales', 'adm', 'sheetUrl', 'sheetToken', 'updatedByUid', 'updatedAt'])
+        && data.sales is list && data.sales.size() <= 100
+        && (data.sales.size() == 0 || (data.sales[0] is map && data.sales[0].keys().hasOnly(['n', 'h'])))
+        && data.adm is string && data.adm.size() == 64 && data.adm.matches('^[a-f0-9]+$')
+        && data.sheetUrl is string && data.sheetUrl.size() <= 500
+        && data.sheetToken is string && data.sheetToken.size() <= 200
+        && data.updatedByUid is string
+        && data.updatedByUid == request.auth.uid
+        && isValidId(data.updatedByUid)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'createdAt'])
+        && data.keys().hasOnly(['email', 'createdAt'])
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.createdAt == request.time;
+    }
+
+    match /pricelists/{docId} {
+      allow get: if isValidId(docId) && docId == 'current';
+      allow list: if false;
+      allow create: if isValidId(docId) && docId == 'current' && isAdmin() && isValidPricelist(incoming());
+      allow update: if isValidId(docId) && docId == 'current' && isAdmin() && isValidPricelist(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['DOL', 'SD', 'VSD', 'SENSOR', 'INV', 'updatedByUid', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /app_settings/{docId} {
+      allow get: if isValidId(docId) && docId == 'config';
+      allow list: if false;
+      allow create: if isValidId(docId) && docId == 'config' && isAdmin() && isValidAppSettings(incoming());
+      allow update: if isValidId(docId) && docId == 'config' && isAdmin() && isValidAppSettings(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['sales', 'adm', 'sheetUrl', 'sheetToken', 'updatedByUid', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isAdmin() || (isSignedIn() && request.auth.uid == userId));
+      allow list: if false;
+      allow create: if isValidId(userId) && isAdmin() && isValidAdminUser(incoming());
+      allow update: if false;
+      allow delete: if isValidId(userId) && isAdmin() && userId != request.auth.uid;
+    }
+  }
+}
