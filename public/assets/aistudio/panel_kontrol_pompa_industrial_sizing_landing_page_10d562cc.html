@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CV. Famili Panel — Sizing &amp; Engineering Panel Kontrol Pompa</title>
+
+  <!-- Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            ink: {
+              950: '#0B111E',
+              900: '#151E32',
+              800: '#1E293B',
+              600: '#475569',
+              500: '#64748B',
+            },
+            steel: {
+              50: '#F8FAFC',
+              100: '#F1F5F9',
+              200: '#E2E8F0',
+              300: '#CBD5E1',
+              400: '#94A3B8',
+            },
+            ice: {
+              100: '#EAF0FA',
+              200: '#DCE4F2',
+              300: '#C7D5EC',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    html {
+      scroll-behavior: smooth;
+    }
+
+    /* Hero card cool steel-blue gradient + subtle architectural blueprint grid */
+    .hero-industrial-surface {
+      background:
+        radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.92) 0%, rgba(220, 228, 242, 0.85) 58%, rgba(182, 198, 224, 0.92) 100%);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-industrial-surface::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(21, 30, 50, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(21, 30, 50, 0.05) 1px, transparent 1px);
+      background-size: 36px 36px;
+      mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.7), transparent 85%);
+      pointer-events: none;
+    }
+
+    /* Brushed metallic pedestal gradient */
+    .steel-pedestal {
+      background: linear-gradient(180deg, #E2E8F0 0%, #CBD5E1 52%, #94A3B8 100%);
+      box-shadow:
+        0 -8px 30px rgba(15, 23, 42, 0.08),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+
+    /* View transitions */
+    .view-panel {
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+  </style>
+</head>
+
+<body class="bg-white text-ink-900 antialiased selection:bg-ink-900 selection:text-white">
+  <!-- ===================================================================== -->
+  <!-- TOP NAVIGATION BAR (Matches clean BloomFi SaaS header structure)      -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-40 border-b border-steel-200/80 bg-white/90 backdrop-blur-md">
+    <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
+      <!-- Left: Geometric Industrial Emblem + Brand Name -->
+      <a
+        href="#top"
+        id="nav-brand-btn"
+        class="group flex items-center gap-2.5 focus:outline-none"
+      >
+        <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-ink-900 text-white transition-transform group-hover:scale-105">
+          <!-- Minimalist 4-node industrial cross/gear mark -->
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+            <path d="M12 3v18M3 12h18" />
+            <circle cx="12" cy="12" r="3" fill="#FFFFFF" stroke="none" />
+          </svg>
+        </div>
+        <div class="flex items-baseline gap-1.5">
+          <span class="text-base font-extrabold tracking-tight text-ink-900">FAMILI PANEL</span>
+          <span class="hidden font-mono text-[10px] font-semibold uppercase tracking-widest text-ink-500 sm:inline">
+            BY CV. FAMILI
+          </span>
+        </div>
+      </a>
+
+      <!-- Center: Horizontal Navigation Links (Landing View) -->
+      <nav id="landing-nav-links" aria-label="Navigasi Utama" class="hidden items-center gap-7 md:flex">
+        <a href="#tentang-panel" class="text-xs font-semibold text-ink-600 transition hover:text-ink-900">
+          Tentang Panel
+        </a>
+        <a href="#keunggulan-utama" class="text-xs font-semibold text-ink-600 transition hover:text-ink-900">
+          Proteksi &amp; Fitur
+        </a>
+        <a href="#rincian-teknis" class="text-xs font-semibold text-ink-600 transition hover:text-ink-900">
+          Standar Komponen
+        </a>
+        <a href="#partner-komponen" class="text-xs font-semibold text-ink-600 transition hover:text-ink-900">
+          Panduan Sizing
+        </a>
+      </nav>
+
+      <!-- Right: Dark Navy Pill CTA Button -->
+      <div class="flex items-center gap-2.5">
+        <button
+          id="nav-back-landing-btn"
+          type="button"
+          class="hidden items-center gap-1.5 rounded-full border border-steel-300 bg-white px-4 py-2 text-xs font-semibold text-ink-900 transition hover:bg-steel-100"
+        >
+          <span>← Kembali ke Landing</span>
+        </button>
+
+        <button
+          id="nav-open-sizing-btn"
+          type="button"
+          class="inline-flex items-center gap-2 rounded-full bg-ink-900 px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-ink-800 active:scale-[0.99]"
+        >
+          <span>Buka Kalkulator</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 1: LANDING PAGE (BloomFi-inspired Industrial SaaS Architecture)  -->
+  <!-- ===================================================================== -->
+  <div id="landing-view" class="view-panel">
+    <main id="top" class="mx-auto max-w-6xl px-4 pt-4 pb-16 sm:px-6 sm:pt-6 lg:px-8">
+      <!-- 1. ROUNDED HERO BANNER CARD -->
+      <section
+        aria-labelledby="hero-heading"
+        class="hero-industrial-surface rounded-[28px] border border-steel-200/90 px-5 pt-12 pb-0 shadow-xs sm:rounded-[32px] sm:px-10 sm:pt-16"
+      >
+        <div class="relative z-10 mx-auto max-w-2xl text-center">
+          <!-- Top Center "+" Technical Cross Mark -->
+          <div class="mx-auto mb-5 flex h-7 w-7 items-center justify-center text-ink-900" aria-hidden="true">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+              <path d="M12 4v16M4 12h16" />
+            </svg>
+          </div>
+
+          <!-- Bold Centered Headline -->
+          <h1
+            id="hero-heading"
+            class="text-3xl font-extrabold tracking-tight text-ink-900 sm:text-5xl sm:leading-[1.12]"
+          >
+            Sizing Panel Lebih Cepat &amp; Akurat
+          </h1>
+
+          <!-- Concise Centered Subtitle -->
+          <p class="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-ink-600 sm:text-base">
+            Sistem kalkulasi otomatis dan standarisasi panel kontrol pompa berbasis proteksi penuh untuk keamanan operasional maksimal.
+          </p>
+
+          <!-- Centered Dark Pill CTA Button ("Start Sizing Panel") -->
+          <div class="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
+            <button
+              id="hero-start-sizing-btn"
+              type="button"
+              class="inline-flex items-center justify-center gap-2.5 rounded-full bg-ink-950 px-7 py-3.5 text-sm font-semibold text-white shadow-md transition hover:bg-ink-800 hover:shadow-lg active:scale-[0.99]"
+            >
+              <span>Start Sizing Panel</span>
+              <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                <path fill-rule="evenodd" d="M3 10a.75.75 0 01.75-.75h10.638L10.23 5.29a.75.75 0 111.04-1.08l5.5 5.25a.75.75 0 010 1.08l-5.5 5.25a.75.75 0 11-1.04-1.08l4.158-3.96H3.75A.75.75 0 013 10z" clip-rule="evenodd" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Bottom Industrial Hardware Visual Rising from Bottom Edge (Parallel to Coins in Reference) -->
+        <div class="relative z-10 mx-auto mt-10 max-w-4xl sm:mt-12">
+          <div class="grid grid-cols-12 items-end gap-3 sm:gap-6">
+            <!-- Left Angled Industrial Control Enclosure Illustration -->
+            <div class="col-span-5 sm:col-span-4">
+              <div class="mx-auto w-full max-w-[220px] rounded-t-xl border-x-2 border-t-2 border-steel-400/80 bg-gradient-to-b from-slate-200 to-slate-300 p-3 shadow-lg sm:p-4">
+                <div class="flex items-center justify-between border-b border-slate-400/50 pb-2">
+                  <div class="flex gap-1.5">
+                    <span class="h-2.5 w-2.5 rounded-full bg-red-500"></span>
+                    <span class="h-2.5 w-2.5 rounded-full bg-amber-400"></span>
+                    <span class="h-2.5 w-2.5 rounded-full bg-emerald-500"></span>
+                  </div>
+                  <span class="font-mono text-[9px] font-bold text-slate-600">R-S-T</span>
+                </div>
+                <div class="mt-3 rounded border border-slate-400/60 bg-ink-900 p-2.5 text-center">
+                  <span class="block font-mono text-[9px] text-slate-400">POWER METER</span>
+                  <span class="font-mono text-xs font-bold tracking-wider text-emerald-400">380.4 V</span>
+                </div>
+                <div class="mt-3 grid grid-cols-2 gap-2">
+                  <div class="h-6 rounded border border-slate-400/70 bg-slate-100"></div>
+                  <div class="h-6 rounded border border-slate-400/70 bg-slate-100"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Center Technical Status Pill / Base -->
+            <div class="col-span-2 hidden pb-4 text-center sm:block">
+              <div class="inline-flex flex-col items-center rounded-xl border border-steel-300/90 bg-white/85 px-3 py-2 shadow-xs backdrop-blur-xs">
+                <span class="font-mono text-[10px] font-bold text-ink-900">IP54 / IP65</span>
+                <span class="font-mono text-[9px] text-ink-500">PLAT 2.0 MM</span>
+              </div>
+            </div>
+
+            <!-- Right Angled VSD & Pump Protection Module Illustration -->
+            <div class="col-span-7 sm:col-span-6">
+              <div class="mx-auto w-full max-w-[300px] rounded-t-xl border-x-2 border-t-2 border-ink-800/30 bg-gradient-to-b from-white to-slate-200 p-3.5 shadow-lg sm:p-4">
+                <div class="flex items-center justify-between">
+                  <span class="rounded bg-ink-900 px-2 py-0.5 font-mono text-[10px] font-bold text-white">VSD ABB ACS380</span>
+                  <span class="font-mono text-[10px] font-semibold text-emerald-700">● READY</span>
+                </div>
+                <div class="mt-3 grid grid-cols-3 gap-2">
+                  <div class="rounded border border-steel-300 bg-steel-50 p-2 text-center">
+                    <span class="block font-mono text-[9px] text-ink-500">FREQ</span>
+                    <span class="font-mono text-xs font-bold text-ink-900">50.0 Hz</span>
+                  </div>
+                  <div class="rounded border border-steel-300 bg-steel-50 p-2 text-center">
+                    <span class="block font-mono text-[9px] text-ink-500">PRESS</span>
+                    <span class="font-mono text-xs font-bold text-ink-900">4.2 Bar</span>
+                  </div>
+                  <div class="rounded border border-steel-300 bg-steel-50 p-2 text-center">
+                    <span class="block font-mono text-[9px] text-ink-500">LEVEL</span>
+                    <span class="font-mono text-xs font-bold text-emerald-700">SAFE</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- Sleek Brushed Steel Pedestal Bar -->
+          <div class="steel-pedestal h-3.5 w-full rounded-t-sm border-t border-white"></div>
+        </div>
+      </section>
+
+      <!-- 2. TWO-COLUMN INTRO SECTION ("Apa itu Panel Standar Kami?") -->
+      <section
+        id="tentang-panel"
+        aria-labelledby="intro-heading"
+        class="mt-16 grid grid-cols-1 items-start gap-8 md:mt-20 md:grid-cols-12 md:gap-10"
+      >
+        <div class="md:col-span-6">
+          <h2 id="intro-heading" class="text-3xl font-extrabold tracking-tight text-ink-900 sm:text-4xl">
+            Mengapa Panel Paket Kami?
+          </h2>
+          <div class="mt-5">
+            <a
+              href="#rincian-teknis"
+              class="inline-flex items-center gap-2 rounded-full bg-ink-900 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-ink-800"
+            >
+              <span>Lihat Spesifikasi</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="md:col-span-6 md:pt-1">
+          <p class="text-base leading-relaxed text-ink-600 sm:text-lg">
+            Mengintegrasikan pompa dengan panel kontrol berstandar industri mencegah risiko motor terbakar akibat beban lebih maupun jalan kering (*dry-run*), menjamin garansi satu pintu yang terukur, serta mempermudah perawatan teknisi di lapangan.
+          </p>
+        </div>
+      </section>
+
+      <!-- 3. THREE-COLUMN ASYMMETRIC BENTO FEATURE CARDS (2fr : 1fr : 1fr) -->
+      <section
+        id="keunggulan-utama"
+        aria-label="Keunggulan Utama Sistem Panel"
+        class="mt-12 grid grid-cols-1 gap-5 lg:grid-cols-4"
+      >
+        <!-- Left Wide Card (2 cols on lg, light cool steel-blue #DCE4F2) -->
+        <article class="relative flex flex-col justify-between overflow-hidden rounded-[26px] bg-ice-200 p-7 text-ink-900 sm:p-8 lg:col-span-2">
+          <div class="relative z-10 max-w-md">
+            <h3 class="text-xl font-bold tracking-tight text-ink-900 sm:text-2xl">
+              Proteksi Motor &amp; VSD Presisi
+            </h3>
+            <p class="mt-3 text-sm leading-relaxed text-ink-800/85">
+              Dilengkapi MPCB dan VSD ABB untuk menjaga putaran pompa halus, hemat energi, dan bebas dari beban lebih maupun korsleting.
+            </p>
+          </div>
+
+          <!-- Clean Technical Vector Graphic on Bottom-Right -->
+          <div class="mt-8 flex items-end justify-between">
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-white/75 px-3 py-1 font-mono text-[11px] font-semibold text-ink-900">
+              <span class="h-1.5 w-1.5 rounded-full bg-ink-900"></span>
+              ABB ACS380 + MPCB
+            </span>
+
+            <svg
+              class="h-24 w-36 text-ink-900/85 sm:h-28 sm:w-44"
+              viewBox="0 0 180 110"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true"
+            >
+              <!-- Pump & Control Panel Technical Schematic -->
+              <rect x="96" y="14" width="68" height="86" rx="8" fill="#FFFFFF" stroke="#151E32" stroke-width="2.5" />
+              <rect x="110" y="28" width="40" height="22" rx="3" fill="#151E32" />
+              <circle cx="116" cy="64" r="4" fill="#10B981" />
+              <circle cx="130" cy="64" r="4" fill="#F59E0B" />
+              <circle cx="144" cy="64" r="4" fill="#EF4444" />
+              <path d="M110 80h40M110 88h26" stroke="#64748B" stroke-width="2" stroke-linecap="round" />
+              <!-- Centrifugal Pump Silhouette -->
+              <circle cx="52" cy="68" r="26" fill="#CBD5E1" stroke="#151E32" stroke-width="2.5" />
+              <circle cx="52" cy="68" r="11" fill="#FFFFFF" stroke="#151E32" stroke-width="2" />
+              <path d="M52 42h30v12H68" fill="#94A3B8" stroke="#151E32" stroke-width="2.5" stroke-linejoin="round" />
+              <path d="M22 96h148" stroke="#151E32" stroke-width="2.5" stroke-linecap="round" />
+            </svg>
+          </div>
+        </article>
+
+        <!-- Middle Card (1 col on lg, deep industrial navy #151E32) -->
+        <article class="flex flex-col justify-between rounded-[26px] bg-ink-900 p-7 text-white sm:p-8">
+          <div>
+            <h3 class="text-xl font-bold leading-snug tracking-tight sm:text-2xl">
+              Anti Dry-Run &amp; Otomatis
+            </h3>
+          </div>
+          <p class="mt-10 text-sm leading-relaxed text-steel-300">
+            Integrasi WLC, sensor level, dan Smart Relay memastikan pompa mati otomatis saat air habis tanpa campur tangan manual.
+          </p>
+        </article>
+
+        <!-- Right Card (1 col on lg, deep industrial navy #151E32) -->
+        <article class="flex flex-col justify-between rounded-[26px] bg-ink-900 p-7 text-white sm:p-8">
+          <div>
+            <h3 class="text-xl font-bold leading-snug tracking-tight sm:text-2xl">
+              Garansi Satu Pintu
+            </h3>
+          </div>
+          <p class="mt-10 text-sm leading-relaxed text-steel-300">
+            Setting arus (FLA), proteksi tegangan, dan pengujian FAT terstandar penuh dalam satu paket pompa dan panel.
+          </p>
+        </article>
+      </section>
+
+      <!-- 4. FULL UNSHORTENED 8-POINT TECHNICAL FEATURES SECTION -->
+      <section
+        id="rincian-teknis"
+        aria-labelledby="specs-heading"
+        class="mt-20 border-t border-steel-200 pt-14"
+      >
+        <div class="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div>
+            <span class="font-mono text-xs font-bold uppercase tracking-widest text-ink-500">
+              SPESIFIKASI LENGKAP BOM &amp; PROTEKSI
+            </span>
+            <h2 id="specs-heading" class="mt-1.5 text-2xl font-extrabold tracking-tight text-ink-900 sm:text-3xl">
+              Rincian Fitur &amp; Proteksi Panel
+            </h2>
+          </div>
+          <button
+            type="button"
+            class="open-sizing-trigger inline-flex w-fit items-center gap-2 rounded-full border border-ink-900 bg-white px-4 py-2 text-xs font-semibold text-ink-900 transition hover:bg-ink-900 hover:text-white"
+          >
+            <span>Hitung Spesifikasi di Kalkulator →</span>
+          </button>
+        </div>
+
+        <!-- 2-Column Grid with ALL 8 Full Unshortened Indonesian Technical Points -->
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <!-- Point 1 -->
+          <div class="rounded-2xl border border-steel-200 bg-steel-50/70 p-6 transition hover:border-ink-900/30 hover:bg-white">
+            <div class="flex items-start gap-3.5">
+              <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-ink-900 font-mono text-xs font-bold text-white">
+                01
+              </span>
+              <div>
+                <h3 class="text-base font-bold text-ink-900">
+                  Proteksi Motor &amp; Beban Lebih (Overload &amp; Short Circuit):
+                </h3>
+                <p class="mt-2 text-sm leading-relaxed text-ink-600">
+                  Dilengkapi dengan Motor Circuit Breaker (MPCB Chint NS2-25X) dan VSD ABB ACS380 yang memantau arus secara presisi agar arus lonjakan berlebih maupun hubung singkat langsung terdeteksi, sehingga gulungan tembaga (winding) dinamo pompa terhindar dari panas berlebih atau terbakar saat pompa mengalami macet (jammed).
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Point 2 -->
+          <div class="rounded-2xl border border-steel-200 bg-steel-50/70 p-6 transition hover:border-ink-900/30 hover:bg-white">
+            <div class="flex items-start gap-3.5">
+              <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-ink-900 font-mono text-xs font-bold text-white">
+                02
+              </span>
+              <div>
+                <h3 class="text-base font-bold text-ink-900">
+                  Kontrol Kecepatan &amp; Soft Start/Stop Pompa:
+                </h3>
+                <p class="mt-2 text-sm leading-relaxed text-ink-600">
+                  Dilengkapi dengan Variable Speed Drive (VSD ABB ACS380) yang mengatur akselerasi dan deselerasi putaran motor secara bertahap agar tidak terjadi hentakan torsi mendadak saat start maupun stop, sehingga usia pakai komponen mekanis pompa (bearing, shaft, mechanical seal) jauh lebih awet dan pipa terhindar dari efek water hammer.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Point 3 -->
+          <div class="rounded-2xl border border-steel-200 bg-steel-50/70 p-6 transition hover:border-ink-900/30 hover:bg-white">
+            <div class="flex items-start gap-3.5">
+              <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-ink-900 font-mono text-xs font-bold text-white">
+                03
+              </span>
+              <div>
+                <h3 class="text-base font-bold text-ink-900">
+                  Proteksi Rangkaian Kontrol Terpisah:
+                </h3>
+                <p class="mt-2 text-sm leading-relaxed text-ink-600">
+                  Dilengkapi dengan MCB Kontrol khusus (Chint 1P C2 6kA) serta Fuse Holder &amp; Cartridge 2A yang memisahkan jalur pengaman kontrol dari jalur tenaga utama agar gangguan kecil seperti korsleting pada lampu indikator atau tombol tidak merembet ke sistem penggerak, sehingga proses pengecekan (troubleshooting) menjadi lebih cepat dan aman.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Point 4 -->
+          <div class="rounded-2xl border border-steel-200 bg-steel-50/70 p-6 transition hover:border-ink-900/30 hover:bg-white">
+            <div class="flex items-start gap-3.5">
+              <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-ink-900 font-mono text-xs font-bold text-white">
+                04
+              </span>
+              <div>
+                <h3 class="text-base font-bold text-ink-900">
+                  Proteksi Dry-Run &amp; Pengaturan Level Otomatis:
+                </h3>
+                <p class="mt-2 text-sm leading-relaxed text-ink-600">
+                  Dilengkapi dengan Water Level Control (WLC Chint) serta dukungan Sensor Level (Stick Elektroda &amp; Floating Switch Low/High) yang membaca batas permukaan air secara otomatis agar pompa berhenti saat air tandon habis dan menyala saat air terisi, sehingga pompa tidak pernah beroperasi dalam kondisi kering (dry-running) yang dapat merusak impeller dan seal.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Point 5 -->
+          <div class="rounded-2xl border border-steel-200 bg-steel-50/70 p-6 transition hover:border-ink-900/30 hover:bg-white">
+            <div class="flex items-start gap-3.5">
+              <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-ink-900 font-mono text-xs font-bold text-white">
+                05
+              </span>
+              <div>
+                <h3 class="text-base font-bold text-ink-900">
+                  Otomatisasi Logika &amp; Isolasi Sinyal Cerdas:
+                </h3>
+                <p class="mt-2 text-sm leading-relaxed text-ink-600">
+                  Dilengkapi dengan Smart Relay Schneider, Power Supply Mean Well 24 VDC, dan Relay Omron ber-socket (24 VDC &amp; 220 VAC) yang memisahkan tegangan kontrol DC dan AC serta menjalankan logika interlock secara terprogram, sehingga operasional pompa berjalan otomatis tanpa kesalahan manusia (human error) dan komponen elektronik tetap terlindungi.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Point 6 -->
+          <div class="rounded-2xl border border-steel-200 bg-steel-50/70 p-6 transition hover:border-ink-900/30 hover:bg-white">
+            <div class="flex items-start gap-3.5">
+              <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-ink-900 font-mono text-xs font-bold text-white">
+                06
+              </span>
+              <div>
+                <h3 class="text-base font-bold text-ink-900">
+                  Kontrol &amp; Pemantauan Tekanan Sistem:
+                </h3>
+                <p class="mt-2 text-sm leading-relaxed text-ink-600">
+                  Dilengkapi dengan dukungan Pressure Transmitter (4–20mA) dan Sensor Pressure (NC/NO) yang membaca tekanan pipa secara real-time untuk diteruskan ke sistem kontrol, sehingga pompa mampu menyesuaikan kinerja secara otomatis sesuai kebutuhan tekanan air dan mencegah tekanan berlebih (overpressure) pada jaringan pipa.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Point 7 -->
+          <div class="rounded-2xl border border-steel-200 bg-steel-50/70 p-6 transition hover:border-ink-900/30 hover:bg-white">
+            <div class="flex items-start gap-3.5">
+              <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-ink-900 font-mono text-xs font-bold text-white">
+                07
+              </span>
+              <div>
+                <h3 class="text-base font-bold text-ink-900">
+                  Monitoring Parameter Listrik &amp; Status Operasional:
+                </h3>
+                <p class="mt-2 text-sm leading-relaxed text-ink-600">
+                  Dilengkapi dengan Digital Power Meter (Larkin) + Current Transformer (CT), Selector Switch (Auto-Off-Manual), Push Button, serta Pilot Lamp indikator di pintu panel agar operator dapat memantau tegangan, arus, dan status jalan/alarm pompa secara langsung, sehingga potensi anomali kelistrikan bisa terdeteksi lebih dini sebelum memicu kerusakan fatal.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Point 8 -->
+          <div class="rounded-2xl border border-steel-200 bg-steel-50/70 p-6 transition hover:border-ink-900/30 hover:bg-white">
+            <div class="flex items-start gap-3.5">
+              <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-ink-900 font-mono text-xs font-bold text-white">
+                08
+              </span>
+              <div>
+                <h3 class="text-base font-bold text-ink-900">
+                  Konstruksi Box Kokoh, Sirkulasi Udara &amp; Kerapian Wiring:
+                </h3>
+                <p class="mt-2 text-sm leading-relaxed text-ink-600">
+                  Dilengkapi dengan Box Panel Plat Tebal 2 mm (Masko), Exhaust Fan pendingin, Kabel NYAF standar, Kabel Duct, Skun, serta Tagging Komponen yang menjaga suhu ruang panel tetap stabil dan ikatan kabel tetap kencang, sehingga panel terhindar dari risiko overheat maupun loose contact (penyebab percikan api) dan sangat mudah dirawat di kemudian hari.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. BRAND / COMPONENT PARTNER LOGO STRIP (Matching Bottom Strip in Reference) -->
+      <section
+        id="partner-komponen"
+        aria-label="Partner Komponen Industri"
+        class="mt-16 border-t border-steel-200 pt-10"
+      >
+        <div class="flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
+          <p class="max-w-xs text-xs font-medium leading-relaxed text-ink-500">
+            Didukung komponen standar industri terpercaya.
+          </p>
+
+          <div class="flex flex-wrap items-center gap-x-8 gap-y-4 text-steel-400">
+            <span class="font-sans text-base font-extrabold tracking-tight transition hover:text-ink-800">ABB</span>
+            <span class="font-sans text-sm font-bold tracking-tight transition hover:text-ink-800">Schneider Electric</span>
+            <span class="font-mono text-sm font-bold tracking-wider transition hover:text-ink-800">CHINT</span>
+            <span class="font-sans text-sm font-extrabold tracking-widest transition hover:text-ink-800">OMRON</span>
+            <span class="font-mono text-xs font-bold tracking-wider transition hover:text-ink-800">MEAN WELL</span>
+            <span class="font-sans text-sm font-bold tracking-wide transition hover:text-ink-800">LARKIN</span>
+            <span class="font-sans text-sm font-extrabold tracking-wider transition hover:text-ink-800">MASKO</span>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 2: SIZING PANEL APP WORKSPACE (Google AI Studio Integration + Dummy) -->
+  <!-- ===================================================================== -->
+  <div id="sizing-app-view" class="view-panel hidden">
+    <section class="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+      <!-- Top App Workspace Header -->
+      <div class="flex flex-col justify-between gap-4 rounded-2xl border border-steel-200 bg-steel-50 p-5 sm:flex-row sm:items-center">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="inline-flex h-2 w-2 rounded-full bg-emerald-500"></span>
+            <span class="font-mono text-[11px] font-bold uppercase tracking-wider text-ink-600">
+              SIZING PANEL WORKSPACE · GOOGLE AI STUDIO BRIDGE
+            </span>
+          </div>
+          <h1 class="mt-1 text-xl font-extrabold tracking-tight text-ink-900 sm:text-2xl">
+            Aplikasi Sizing Panel Kontrol Pompa
+          </h1>
+        </div>
+
+        <button
+          id="workspace-back-btn"
+          type="button"
+          class="inline-flex w-fit items-center gap-2 rounded-full border border-steel-300 bg-white px-4 py-2 text-xs font-semibold text-ink-900 shadow-2xs transition hover:bg-steel-100"
+        >
+          <span>← Kembali ke Landing Page</span>
+        </button>
+      </div>
+
+      <!-- Editable Google AI Studio / Vercel Embed Connector Bar -->
+      <div class="mt-5 rounded-2xl border border-ice-300 bg-ice-100/70 p-4 sm:p-5">
+        <div class="flex flex-col gap-3 lg:flex-row lg:items-center">
+          <div class="shrink-0">
+            <span class="block text-xs font-bold text-ink-900">Integrasi Google AI Studio App</span>
+            <span class="block text-[11px] text-ink-600">Tempel URL aplikasi Google AI Studio / Vercel Anda untuk memuat langsung di bawah:</span>
+          </div>
+
+          <div class="flex flex-1 flex-col gap-2 sm:flex-row">
+            <input
+              id="studio-url-input"
+              type="url"
+              placeholder="https://aistudio.google.com/... atau https://sizing-panel.vercel.app"
+              class="w-full rounded-xl border border-steel-300 bg-white px-3.5 py-2 font-mono text-xs text-ink-900 placeholder:text-steel-400 focus:border-ink-900 focus:outline-none"
+            />
+            <div class="flex shrink-0 gap-2">
+              <button
+                id="load-iframe-btn"
+                type="button"
+                class="rounded-xl bg-ink-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-ink-800"
+              >
+                Muat App
+              </button>
+              <a
+                id="open-external-link"
+                href="https://aistudio.google.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center rounded-xl border border-steel-300 bg-white px-3.5 py-2 text-xs font-semibold text-ink-900 transition hover:bg-steel-100"
+              >
+                Buka Tab Baru ↗
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Optional Live Iframe Container (Hidden until URL is loaded) -->
+        <div id="iframe-wrapper" class="mt-4 hidden overflow-hidden rounded-xl border border-steel-300 bg-white shadow-sm">
+          <div class="flex items-center justify-between border-b border-steel-200 bg-steel-50 px-4 py-2">
+            <span id="iframe-status-label" class="font-mono text-[11px] text-ink-600">Connected App Preview</span>
+            <button
+              id="close-iframe-btn"
+              type="button"
+              class="text-xs font-semibold text-ink-600 hover:text-ink-900"
+            >
+              Tutup Embed ✕
+            </button>
+          </div>
+          <iframe
+            id="studio-app-iframe"
+            title="Google AI Studio Sizing Panel App"
+            src="about:blank"
+            class="h-[620px] w-full border-0"
+          ></iframe>
+        </div>
+      </div>
+
+      <!-- Built-in Interactive Dummy Sizing & BOM Calculator (Works Out-of-the-Box) -->
+      <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <!-- Left Input Card -->
+        <div class="rounded-2xl border border-steel-200 bg-white p-6 shadow-2xs lg:col-span-5">
+          <div class="border-b border-steel-200 pb-4">
+            <span class="font-mono text-[11px] font-bold uppercase tracking-wider text-ink-500">
+              SIMULATOR DUMMY · INPUT POMPA
+            </span>
+            <h2 class="mt-1 text-lg font-bold text-ink-900">Parameter Beban &amp; Kontrol</h2>
+          </div>
+
+          <div class="mt-5 space-y-4">
+            <div>
+              <label for="pump-kw" class="block text-xs font-semibold text-ink-800">
+                Daya Motor Pompa (kW)
+              </label>
+              <select
+                id="pump-kw"
+                class="mt-1.5 w-full rounded-xl border border-steel-300 bg-steel-50 px-3.5 py-2.5 text-sm font-semibold text-ink-900 focus:border-ink-900 focus:bg-white focus:outline-none"
+              >
+                <option value="0.55" selected>0.55 kW (0.75 HP) — Standar BOM</option>
+                <option value="1.5">1.5 kW (2 HP)</option>
+                <option value="3.0">3.0 kW (4 HP)</option>
+                <option value="5.5">5.5 kW (7.5 HP)</option>
+                <option value="11.0">11.0 kW (15 HP)</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="starting-method" class="block text-xs font-semibold text-ink-800">
+                Metode Starting &amp; Kontrol
+              </label>
+              <select
+                id="starting-method"
+                class="mt-1.5 w-full rounded-xl border border-steel-300 bg-steel-50 px-3.5 py-2.5 text-sm font-semibold text-ink-900 focus:border-ink-900 focus:bg-white focus:outline-none"
+              >
+                <option value="VSD" selected>VSD / Inverter (ABB ACS380 — Soft Start &amp; Hemat Energi)</option>
+                <option value="DOL">Direct On Line (DOL + MPCB + TOR)</option>
+                <option value="SD">Star-Delta Otomatis</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="sensor-mode" class="block text-xs font-semibold text-ink-800">
+                Aplikasi &amp; Proteksi Sensor
+              </label>
+              <select
+                id="sensor-mode"
+                class="mt-1.5 w-full rounded-xl border border-steel-300 bg-steel-50 px-3.5 py-2.5 text-sm font-semibold text-ink-900 focus:border-ink-900 focus:bg-white focus:outline-none"
+              >
+                <option value="FULL" selected>Transfer + Distribusi (WLC + Pressure Transmitter 4-20mA)</option>
+                <option value="TRANSFER">Transfer Tandon (WLC Chint + Stick / Float Level)</option>
+                <option value="BOOSTER">Booster Distribusi (Pressure Transmitter 0-10 Bar)</option>
+              </select>
+            </div>
+
+            <div class="rounded-xl border border-steel-200 bg-steel-50 p-3.5 text-xs text-ink-600">
+              <strong class="text-ink-900">Catatan:</strong> Kalkulator ini adalah tampilan dummy interaktif sementara sebelum Anda menghubungkan URL aplikasi Google AI Studio di atas.
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Output BOM & Recommendation Card -->
+        <div class="rounded-2xl border border-steel-200 bg-white p-6 shadow-2xs lg:col-span-7">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-steel-200 pb-4">
+            <div>
+              <span class="font-mono text-[11px] font-bold uppercase tracking-wider text-ink-500">
+                HASIL REKOMENDASI OTOMATIS
+              </span>
+              <h2 class="mt-1 text-lg font-bold text-ink-900">Ringkasan Komponen &amp; Box Panel</h2>
+            </div>
+            <span id="calc-current-badge" class="rounded-full bg-ink-900 px-3.5 py-1 font-mono text-xs font-bold text-white">
+              In ≈ 1.4 A (380V 3P)
+            </span>
+          </div>
+
+          <!-- Key Specs Summary -->
+          <div class="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <div class="rounded-xl border border-steel-200 bg-steel-50 p-3.5">
+              <span class="block font-mono text-[10px] uppercase text-ink-500">Dimensi Box Masko</span>
+              <span id="out-box" class="mt-1 block text-sm font-extrabold text-ink-900">70 × 50 × 25 cm</span>
+              <span class="block text-[11px] text-ink-600">Plat 2 mm + Fan</span>
+            </div>
+            <div class="rounded-xl border border-steel-200 bg-steel-50 p-3.5">
+              <span class="block font-mono text-[10px] uppercase text-ink-500">Breaker Motor</span>
+              <span id="out-mpcb" class="mt-1 block text-sm font-extrabold text-ink-900">Chint NS2-25X 1-1.6A</span>
+              <span class="block text-[11px] text-ink-600">Kurva Motor</span>
+            </div>
+            <div class="col-span-2 rounded-xl border border-steel-200 bg-steel-50 p-3.5 sm:col-span-1">
+              <span class="block font-mono text-[10px] uppercase text-ink-500">Penggerak Utama</span>
+              <span id="out-drive" class="mt-1 block text-sm font-extrabold text-ink-900">ABB ACS380 0.55kW</span>
+              <span class="block text-[11px] text-ink-600">Soft Start/Stop</span>
+            </div>
+          </div>
+
+          <!-- BOM Checklist -->
+          <div class="mt-5">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-ink-500">
+              Proteksi &amp; Kontrol Termasuk Dalam Paket:
+            </h3>
+            <ul id="out-bom-list" class="mt-3 space-y-2 text-xs text-ink-800 sm:text-sm">
+              <li class="flex items-center justify-between rounded-lg border border-steel-200 px-3.5 py-2">
+                <span>MCB Kontrol Chint 1P C2 6kA + Fuse Cartridge 2A</span>
+                <span class="font-mono text-xs font-semibold text-emerald-700">INCLUDED</span>
+              </li>
+              <li class="flex items-center justify-between rounded-lg border border-steel-200 px-3.5 py-2">
+                <span>Smart Relay Schneider + Power Supply Mean Well 24VDC</span>
+                <span class="font-mono text-xs font-semibold text-emerald-700">INCLUDED</span>
+              </li>
+              <li class="flex items-center justify-between rounded-lg border border-steel-200 px-3.5 py-2">
+                <span>Digital Power Meter Larkin LR-3D3Y + 3x CT Mini</span>
+                <span class="font-mono text-xs font-semibold text-emerald-700">INCLUDED</span>
+              </li>
+              <li id="out-sensor-row" class="flex items-center justify-between rounded-lg border border-steel-200 px-3.5 py-2">
+                <span>WLC Chint NJYW1-BL1 + Pressure Transmitter 0-10 Bar (4-20mA)</span>
+                <span class="font-mono text-xs font-semibold text-emerald-700">INCLUDED</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      try {
+        const landingView = document.getElementById('landing-view');
+        const sizingView = document.getElementById('sizing-app-view');
+        const landingNavLinks = document.getElementById('landing-nav-links');
+        const navOpenSizingBtn = document.getElementById('nav-open-sizing-btn');
+        const navBackLandingBtn = document.getElementById('nav-back-landing-btn');
+        const heroStartSizingBtn = document.getElementById('hero-start-sizing-btn');
+        const workspaceBackBtn = document.getElementById('workspace-back-btn');
+        const navBrandBtn = document.getElementById('nav-brand-btn');
+        const openSizingTriggers = document.querySelectorAll('.open-sizing-trigger');
+
+        function switchToSizingView() {
+          landingView.classList.add('hidden');
+          sizingView.classList.remove('hidden');
+          if (landingNavLinks) landingNavLinks.classList.add('hidden');
+          if (navOpenSizingBtn) navOpenSizingBtn.classList.add('hidden');
+          if (navBackLandingBtn) {
+            navBackLandingBtn.classList.remove('hidden');
+            navBackLandingBtn.classList.add('inline-flex');
+          }
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function switchToLandingView() {
+          sizingView.classList.add('hidden');
+          landingView.classList.remove('hidden');
+          if (landingNavLinks) landingNavLinks.classList.remove('hidden');
+          if (navOpenSizingBtn) navOpenSizingBtn.classList.remove('hidden');
+          if (navBackLandingBtn) {
+            navBackLandingBtn.classList.add('hidden');
+            navBackLandingBtn.classList.remove('inline-flex');
+          }
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        if (navOpenSizingBtn) navOpenSizingBtn.addEventListener('click', switchToSizingView);
+        if (heroStartSizingBtn) heroStartSizingBtn.addEventListener('click', switchToSizingView);
+        if (navBackLandingBtn) navBackLandingBtn.addEventListener('click', switchToLandingView);
+        if (workspaceBackBtn) workspaceBackBtn.addEventListener('click', switchToLandingView);
+        if (navBrandBtn) {
+          navBrandBtn.addEventListener('click', function () {
+            if (!landingView.classList.contains('hidden')) return;
+            switchToLandingView();
+          });
+        }
+        openSizingTriggers.forEach(function (btn) {
+          btn.addEventListener('click', switchToSizingView);
+        });
+
+        // Google AI Studio URL Embed Handler
+        const urlInput = document.getElementById('studio-url-input');
+        const loadIframeBtn = document.getElementById('load-iframe-btn');
+        const openExternalLink = document.getElementById('open-external-link');
+        const iframeWrapper = document.getElementById('iframe-wrapper');
+        const studioIframe = document.getElementById('studio-app-iframe');
+        const iframeStatusLabel = document.getElementById('iframe-status-label');
+        const closeIframeBtn = document.getElementById('close-iframe-btn');
+
+        if (urlInput && openExternalLink) {
+          urlInput.addEventListener('input', function () {
+            const val = urlInput.value.trim();
+            openExternalLink.href = val || 'https://aistudio.google.com/';
+          });
+        }
+
+        if (loadIframeBtn && urlInput && iframeWrapper && studioIframe) {
+          loadIframeBtn.addEventListener('click', function () {
+            const rawUrl = urlInput.value.trim();
+            if (!rawUrl) {
+              urlInput.focus();
+              return;
+            }
+            const normalizedUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl : 'https://' + rawUrl;
+            studioIframe.src = normalizedUrl;
+            iframeStatusLabel.textContent = 'Live App: ' + normalizedUrl;
+            iframeWrapper.classList.remove('hidden');
+          });
+        }
+
+        if (closeIframeBtn && iframeWrapper && studioIframe) {
+          closeIframeBtn.addEventListener('click', function () {
+            iframeWrapper.classList.add('hidden');
+            studioIframe.src = 'about:blank';
+          });
+        }
+
+        // Dummy Sizing Calculator Live Update
+        const kwSelect = document.getElementById('pump-kw');
+        const methodSelect = document.getElementById('starting-method');
+        const sensorSelect = document.getElementById('sensor-mode');
+        const currentBadge = document.getElementById('calc-current-badge');
+        const outBox = document.getElementById('out-box');
+        const outMpcb = document.getElementById('out-mpcb');
+        const outDrive = document.getElementById('out-drive');
+        const outSensorRow = document.getElementById('out-sensor-row');
+
+        function updateDummySizing() {
+          const kw = parseFloat(kwSelect.value);
+          const method = methodSelect.value;
+          const sensor = sensorSelect.value;
+
+          // Approximate 3-phase 380V nominal current
+          const nominalCurrent = (kw * 1000) / (Math.sqrt(3) * 380 * 0.85 * 0.88);
+          currentBadge.textContent = 'In ≈ ' + nominalCurrent.toFixed(1) + ' A (380V 3P)';
+
+          if (kw <= 1.5) {
+            outBox.textContent = '70 × 50 × 25 cm';
+            outMpcb.textContent = kw <= 0.55 ? 'Chint NS2-25X 1-1.6A' : 'Chint NS2-25X 2.5-4A';
+          } else if (kw <= 5.5) {
+            outBox.textContent = '80 × 60 × 25 cm';
+            outMpcb.textContent = kw <= 3.0 ? 'Chint NS2-25X 6-10A' : 'Chint NS2-25X 9-14A';
+          } else {
+            outBox.textContent = '100 × 70 × 30 cm';
+            outMpcb.textContent = 'Chint NS2-32 20-25A';
+          }
+
+          if (method === 'VSD') {
+            outDrive.textContent = 'ABB ACS380 ' + kw + ' kW';
+          } else if (method === 'DOL') {
+            outDrive.textContent = 'Kontaktor + TOR ' + kw + ' kW';
+          } else {
+            outDrive.textContent = '3x Kontaktor Star-Delta ' + kw + ' kW';
+          }
+
+          if (sensor === 'FULL') {
+            outSensorRow.firstElementChild.textContent =
+              'WLC Chint NJYW1-BL1 + Pressure Transmitter 0-10 Bar (4-20mA)';
+          } else if (sensor === 'TRANSFER') {
+            outSensorRow.firstElementChild.textContent =
+              'WLC Chint NJYW1-BL1 + Stick Elektroda & Floating Switch Low/High';
+          } else {
+            outSensorRow.firstElementChild.textContent =
+              'Pressure Transmitter 0-10 Bar (4-20mA) + Sensor Pressure NC/NO';
+          }
+        }
+
+        if (kwSelect && methodSelect && sensorSelect) {
+          kwSelect.addEventListener('change', updateDummySizing);
+          methodSelect.addEventListener('change', updateDummySizing);
+          sensorSelect.addEventListener('change', updateDummySizing);
+          updateDummySizing();
+        }
+      } catch (err) {
+        console.error('Initialization error:', err);
+      }
+    })();
+  </script>
+</body>
+</html>

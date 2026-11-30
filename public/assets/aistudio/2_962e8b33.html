@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CV. Famili Panel — Sizing &amp; Engineering Panel Kontrol Pompa</title>
+
+  <!-- Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            ink: {
+              950: '#0B111E',
+              900: '#151E32',
+              800: '#1E293B',
+              600: '#475569',
+              500: '#64748B',
+            },
+            steel: {
+              50: '#F8FAFC',
+              100: '#F1F5F9',
+              200: '#E2E8F0',
+              300: '#CBD5E1',
+              400: '#94A3B8',
+            },
+            ice: {
+              100: '#EAF0FA',
+              200: '#DCE4F2',
+              300: '#C7D5EC',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    html {
+      scroll-behavior: smooth;
+    }
+
+    /* Hero card cool steel-blue gradient + subtle architectural blueprint grid */
+    .hero-industrial-surface {
+      background:
+        radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.92) 0%, rgba(220, 228, 242, 0.85) 58%, rgba(182, 198, 224, 0.92) 100%);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-industrial-surface::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(21, 30, 50, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(21, 30, 50, 0.05) 1px, transparent 1px);
+      background-size: 36px 36px;
+      mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.7), transparent 85%);
+      pointer-events: none;
+    }
+
+    /* Brushed metallic pedestal gradient */
+    .steel-pedestal {
+      background: linear-gradient(180deg, #E2E8F0 0%, #CBD5E1 52%, #94A3B8 100%);
+      box-shadow:
+        0 -8px 30px rgba(15, 23, 42, 0.08),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+
+    /* View transitions */
+    .view-panel {
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+  </style>
+</head>
+
+<body class="bg-white text-ink-900 antialiased selection:bg-ink-900 selection:text-white">
+  <!-- ===================================================================== -->
+  <!-- TOP NAVIGATION BAR (Matches clean BloomFi SaaS header structure)      -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-40 border-b border-steel-200/80 bg-white/90 backdrop-blur-md">
+    <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
+      <!-- Left: Semi-Circular Quadrant 'F' Industrial Emblem + Brand Name -->
+      <a
+        href="#top"
+        id="nav-brand-btn"
+        class="group flex items-center gap-3 focus:outline-none"
+      >
+        <div class="flex h-9 w-11 shrink-0 items-center justify-center transition-transform group-hover:scale-105">
+          <!-- Custom SVG matching uploaded semi-circular quadrant shield with slanted 'F' -->
+          <svg
+            class="h-8 w-10"
+            viewBox="0 0 120 96"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            aria-label="Logo CV. Famili"
+          >
+            <defs>
+              <clipPath id="famili-dome-clip">
+                <path d="M16 86 C 6 66, 12 12, 60 10 C 108 12, 114 66, 104 86 Z" />
+              </clipPath>
+            </defs>
+
+            <!-- Quadrant fills clipped to dome shield -->
+            <g clip-path="url(#famili-dome-clip)">
+              <!-- Top-Right & Bottom-Left White Quadrants -->
+              <rect x="0" y="0" width="120" height="96" fill="#FFFFFF" />
+              <!-- Top-Left Industrial Navy Quadrant -->
+              <rect x="0" y="0" width="60" height="48" fill="#151E32" />
+              <!-- Bottom-Right Industrial Navy Quadrant -->
+              <rect x="60" y="48" width="60" height="48" fill="#151E32" />
+              <!-- Center Vertical & Horizontal Axis Dividers -->
+              <line x1="60" y1="8" x2="60" y2="88" stroke="#151E32" stroke-width="2.5" />
+              <line x1="8" y1="48" x2="112" y2="48" stroke="#151E32" stroke-width="2.5" />
+            </g>
+
+            <!-- Outer Dome Shield Outline -->
+            <path
+              d="M16 86 C 6 66, 12 12, 60 10 C 108 12, 114 66, 104 86 Z"
+              stroke="#151E32"
+              stroke-width="3"
+              stroke-linejoin="round"
+            />
+
+            <!-- Bold Slanted Geometric Letter 'F' in Center -->
+            <path
+              d="M49 32 H88 L83 44 H62 L58 55 H74 L70 66 H54 L47 86 H32 L49 32 Z"
+              fill="#FFFFFF"
+              stroke="#151E32"
+              stroke-width="3"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </div>
+        <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+          <span class="text-base font-extrabold tracking-tight text-ink-900">ELECTRICAL PANEL</span>
+          <span class="font-mono text-[10px] font-semibold uppercase tracking-widest text-ink-500">
+            BY CV. FAMILI
+          </span>
+        </div>
+      </a>
+
+      <!-- Center: Horizontal Navigation Links (Landing View) -->
+      <nav id="landing-nav-links" aria-label="Navigasi Utama" class="hidden items-center gap-6 md:flex">
+        <a href="#tentang-panel" class="text-xs font-semibold text-ink-600 transition hover:text-ink-900">
+          Tentang &amp; QC
+        </a>
+        <a href="#produk-panel" class="text-xs font-semibold text-ink-600 transition hover:text-ink-900">
+          Our Products
+        </a>
+        <a href="#sektor-spesifikasi" class="text-xs font-semibold text-ink-600 transition hover:text-ink-900">
+          Sektor &amp; Spec
+        </a>
+        <a href="#rincian-teknis" class="text-xs font-semibold text-ink-600 transition hover:text-ink-900">
+          Proteksi &amp; Fitur
+        </a>
+      </nav>
+
+      <!-- Right: Dark Navy Pill CTA Button + Workspace Toggle -->
+      <div class="flex items-center gap-2">
+        <button
+          id="nav-back-landing-btn"
+          type="button"
+          class="hidden items-center gap-1.5 rounded-full border border-steel-300 bg-white px-4 py-2 text-xs font-semibold text-ink-900 transition hover:bg-steel-100"
+        >
+          <span>← Kembali ke Landing</span>
+        </button>
+
+        <a
+          id="nav-studio-direct-link"
+          href="https://aistudio.google.com/apps/d77ca337-229f-4eb9-ab2a-4932b9eca6af?showPreview=true&showAssistant=true&appParams=harga"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-2 rounded-full bg-ink-900 px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-ink-800 active:scale-[0.99]"
+        >
+          <span>Start Sizing Panel</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 1: LANDING PAGE (BloomFi-inspired Industrial SaaS Architecture)  -->
+  <!-- ===================================================================== -->
+  <div id="landing-view" class="view-panel">
+    <main id="top" class="mx-auto max-w-6xl px-4 pt-4 pb-16 sm:px-6 sm:pt-6 lg:px-8">
+      <!-- Right: Dark Navy Pill CTA Button -->
+      <div class="flex items-center gap-2">
+        <a
+          id="nav-studio-direct-link"
+          href="https://aistudio.google.com/apps/d77ca337-229f-4eb9-ab2a-4932b9eca6af?showPreview=true&appParams=harga"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-2 rounded-full bg-ink-900 px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-ink-800 active:scale-[0.99]"
+        >
+          <span>Start Sizing Panel</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- LANDING PAGE (BloomFi-inspired Industrial SaaS Architecture)          -->
+  <!-- ===================================================================== -->
+  <div id="landing-view" class="view-panel">
+    <main id="top" class="mx-auto max-w-6xl px-4 pt-4 pb-16 sm:px-6 sm:pt-6 lg:px-8">
+      <!-- 1. ROUNDED HERO BANNER CARD WITH CENTRAL "Start Sizing Panel" CTA -->
+      <section
+        aria-labelledby="hero-heading"
+        class="hero-industrial-surface rounded-[28px] border border-steel-200/90 px-5 pt-11 pb-0 shadow-xs sm:rounded-[32px] sm:px-10 sm:pt-14"
+      >
+        <div class="relative z-10 mx-auto max-w-3xl text-center">
+          <div class="mb-3 inline-flex items-center gap-2 rounded-full border border-steel-300/90 bg-white/85 px-3.5 py-1 font-mono text-[11px] font-bold tracking-wider text-ink-900">
+            <span>01</span>
+            <span>·</span>
+            <span>ELECTRICAL PANEL BY CV. FAMILI &amp; FALENTRA GROUP</span>
+          </div>
+
+          <h1
+            id="hero-heading"
+            class="text-2xl font-extrabold tracking-tight text-ink-900 sm:text-4xl lg:text-[42px] lg:leading-[1.14]"
+          >
+            Solusi Panel Listrik &amp; Kontrol Terintegrasi dengan Standar Kualitas Industri
+          </h1>
+
+          <p class="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-ink-600 sm:text-base">
+            Falentra Group merancang, merakit, dan mentransformasi sistem kelistrikan serta otomasi melalui ragam Panel Listrik &amp; Kontrol Custom berkualitas tinggi. Didukung oleh tim engineering berpengalaman, setiap unit panel dirancang presisi sesuai spesifikasi teknis dan standar keselamatan.
+          </p>
+
+          <!-- Centered Single Focal Point CTA -->
+          <div class="mt-8 flex items-center justify-center">
+            <a
+              id="hero-start-sizing-btn"
+              href="https://aistudio.google.com/apps/d77ca337-229f-4eb9-ab2a-4932b9eca6af?showPreview=true&appParams=harga"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center justify-center gap-3 rounded-full bg-ink-950 px-9 py-4 text-base font-bold text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-ink-800 hover:shadow-xl active:translate-y-0 active:scale-[0.99]"
+            >
+              <span>Start Sizing Panel</span>
+              <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path fill-rule="evenodd" d="M3 10a.75.75 0 01.75-.75h10.638L10.23 5.29a.75.75 0 111.04-1.08l5.5 5.25a.75.75 0 010 1.08l-5.5 5.25a.75.75 0 11-1.04-1.08l4.158-3.96H3.75A.75.75 0 013 10z" clip-rule="evenodd" />
+              </svg>
+            </a>
+          </div>
+        </div>
+
+        <!-- Bottom Industrial Panel & VSD Visual Rising from Bottom Edge -->
+        <div class="relative z-10 mx-auto mt-9 max-w-4xl sm:mt-11">
+          <div class="grid grid-cols-12 items-end gap-3 sm:gap-6">
+            <div class="col-span-5 sm:col-span-4">
+              <div class="mx-auto w-full max-w-[220px] rounded-t-xl border-x-2 border-t-2 border-steel-400/80 bg-gradient-to-b from-slate-200 to-slate-300 p-3 shadow-lg sm:p-4">
+                <div class="flex items-center justify-between border-b border-slate-400/50 pb-2">
+                  <div class="flex gap-1.5">
+                    <span class="h-2.5 w-2.5 rounded-full bg-red-500"></span>
+                    <span class="h-2.5 w-2.5 rounded-full bg-amber-400"></span>
+                    <span class="h-2.5 w-2.5 rounded-full bg-emerald-500"></span>
+                  </div>
+                  <span class="font-mono text-[9px] font-bold text-slate-600">R-S-T</span>
+                </div>
+                <div class="mt-3 rounded border border-slate-400/60 bg-ink-900 p-2.5 text-center">
+                  <span class="block font-mono text-[9px] text-slate-400">POWER METER</span>
+                  <span class="font-mono text-xs font-bold tracking-wider text-emerald-400">380.4 V</span>
+                </div>
+                <div class="mt-3 grid grid-cols-2 gap-2">
+                  <div class="h-6 rounded border border-slate-400/70 bg-slate-100"></div>
+                  <div class="h-6 rounded border border-slate-400/70 bg-slate-100"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-span-2 hidden pb-4 text-center sm:block">
+              <div class="inline-flex flex-col items-center rounded-xl border border-steel-300/90 bg-white/85 px-3 py-2 shadow-xs backdrop-blur-xs">
+                <span class="font-mono text-[10px] font-bold text-ink-900">380V / 220V</span>
+                <span class="font-mono text-[9px] text-ink-500">50Hz · CUSTOM</span>
+              </div>
+            </div>
+
+            <div class="col-span-7 sm:col-span-6">
+              <div class="mx-auto w-full max-w-[300px] rounded-t-xl border-x-2 border-t-2 border-ink-800/30 bg-gradient-to-b from-white to-slate-200 p-3.5 shadow-lg sm:p-4">
+                <div class="flex items-center justify-between">
+                  <span class="rounded bg-ink-900 px-2 py-0.5 font-mono text-[10px] font-bold text-white">VSD / PLC / COS</span>
+                  <span class="font-mono text-[10px] font-semibold text-emerald-700">● QC PASSED</span>
+                </div>
+                <div class="mt-3 grid grid-cols-3 gap-2">
+                  <div class="rounded border border-steel-300 bg-steel-50 p-2 text-center">
+                    <span class="block font-mono text-[9px] text-ink-500">DOL / VSD</span>
+                    <span class="font-mono text-xs font-bold text-ink-900">0.37–250kW</span>
+                  </div>
+                  <div class="rounded border border-steel-300 bg-steel-50 p-2 text-center">
+                    <span class="block font-mono text-[9px] text-ink-500">BOOSTER</span>
+                    <span class="font-mono text-xs font-bold text-ink-900">Up to 5P</span>
+                  </div>
+                  <div class="rounded border border-steel-300 bg-steel-50 p-2 text-center">
+                    <span class="block font-mono text-[9px] text-ink-500">UPTIME</span>
+                    <span class="font-mono text-xs font-bold text-emerald-700">HIGH</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="steel-pedestal h-3.5 w-full rounded-t-sm border-t border-white"></div>
+        </div>
+      </section>
+
+      <!-- 2. QUALITY CONTROL BANNER & BENTO OVERVIEW (Slide3 & Slide4 Context) -->
+      <section id="tentang-panel" aria-labelledby="qc-banner-heading" class="mt-12 space-y-6 sm:mt-16">
+        <!-- Navy Industrial QC Banner Strip with Left Accent -->
+        <div class="relative overflow-hidden rounded-2xl bg-ink-900 px-6 py-5 text-white shadow-sm sm:rounded-3xl sm:px-8 sm:py-6">
+          <div class="absolute inset-y-0 left-0 w-1.5 bg-blue-500" aria-hidden="true"></div>
+          <p id="qc-banner-heading" class="pl-3 text-sm leading-relaxed text-steel-100 sm:text-base">
+            Kami memastikan setiap rakitan panel melewati proses <strong class="font-bold text-white">Quality Control</strong> secara ketat untuk menjamin keandalan sistem, keandalan operasional (<em class="italic text-ice-200">high uptime</em>), efisiensi energi, serta kemudahan <em class="italic text-ice-200">maintenance</em> di berbagai sektor industri, pertambangan, hingga infrastruktur.
+          </p>
+        </div>
+
+        <!-- Asymmetric Bento Row (2fr : 1fr : 1fr) -->
+        <div class="grid grid-cols-1 gap-5 lg:grid-cols-4">
+          <article class="flex flex-col justify-between rounded-[26px] bg-ice-200 p-7 text-ink-900 sm:p-8 lg:col-span-2">
+            <div>
+              <span class="font-mono text-[11px] font-bold uppercase tracking-wider text-ink-600">
+                ENGINEERING &amp; CUSTOM ASSEMBLY
+              </span>
+              <h2 class="mt-2 text-xl font-bold tracking-tight text-ink-900 sm:text-2xl">
+                Dirancang Presisi Sesuai Spesifikasi Teknis &amp; Keselamatan
+              </h2>
+            </div>
+            <p class="mt-6 text-sm leading-relaxed text-ink-800/90">
+              Setiap panel dirakit oleh tim engineering berpengalaman dari CV. Famili &amp; Falentra Group dengan standar keamanan tinggi, komponen teruji, serta dokumentasi teknis yang rapi untuk kebutuhan pabrik, gedung, dan utilitas.
+            </p>
+          </article>
+
+          <article class="flex flex-col justify-between rounded-[26px] bg-ink-900 p-7 text-white sm:p-8">
+            <h3 class="text-xl font-bold leading-snug tracking-tight sm:text-2xl">
+              Standard &amp; Custom
+            </h3>
+            <p class="mt-8 text-sm leading-relaxed text-steel-300">
+              Mendukung konfigurasi standar maupun custom mulai dari motor kecil hingga sistem otomasi multi-beban.
+            </p>
+          </article>
+
+          <article class="flex flex-col justify-between rounded-[26px] bg-ink-900 p-7 text-white sm:p-8">
+            <h3 class="text-xl font-bold leading-snug tracking-tight sm:text-2xl">
+              High Uptime &amp; Mudah Dirawat
+            </h3>
+            <p class="mt-8 text-sm leading-relaxed text-steel-300">
+              Tata letak komponen terstruktur mempermudah inspeksi, kalibrasi, dan maintenance berkala di lapangan.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <!-- 3. OUR PRODUCTS GRID (All 7 Panel Types from Slide3.JPG & Slide4.JPG) -->
+      <section id="produk-panel" aria-labelledby="products-heading" class="mt-16 border-t border-steel-200 pt-14 sm:mt-20">
+        <div class="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div>
+            <span class="font-mono text-xs font-bold uppercase tracking-widest text-ink-500">
+              OUR PRODUCTS · KATALOG PANEL
+            </span>
+            <h2 id="products-heading" class="mt-1.5 text-2xl font-extrabold tracking-tight text-ink-900 sm:text-3xl">
+              Ragam Panel Listrik &amp; Kontrol
+            </h2>
+          </div>
+          <span class="font-mono text-xs font-semibold text-ink-600">
+            7 Kategori Produk Utama
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <!-- 1. Panel Starter DOL -->
+          <article class="flex flex-col justify-between rounded-2xl border border-steel-200 bg-steel-50/70 p-6 transition hover:border-ink-900/30 hover:bg-white">
+            <div>
+              <div class="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-ink-900 font-mono text-xs font-bold text-white">
+                01
+              </div>
+              <h3 class="text-base font-bold text-ink-900">Panel Starter DOL</h3>
+              <p class="mt-2.5 text-sm leading-relaxed text-ink-600">
+                Panel kontrol sederhana untuk menghidupkan dan mematikan motor listrik secara langsung pada tegangan penuh dengan proteksi kelebihan beban (overload).
+              </p>
+            </div>
+            <span class="mt-5 inline-block font-mono text-[11px] font-semibold text-ink-500">Direct On-Line</span>
+          </article>
+
+          <!-- 2. Panel Soft Starter -->
+          <article class="flex flex-col justify-between rounded-2xl border border-steel-200 bg-steel-50/70 p-6 transition hover:border-ink-900/30 hover:bg-white">
+            <div>
+              <div class="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-ink-900 font-mono text-xs font-bold text-white">
+                02
+              </div>
+              <h3 class="text-base font-bold text-ink-900">Panel Soft Starter</h3>
+              <p class="mt-2.5 text-sm leading-relaxed text-ink-600">
+                Panel pengendali yang mengoperasikan motor secara bertahap guna mengurangi lonjakan arus awal (inrush current) dan lonjakan mekanis saat mesin dinyalakan.
+              </p>
+            </div>
+            <span class="mt-5 inline-block font-mono text-[11px] font-semibold text-ink-500">Reduced Inrush Start</span>
+          </article>
+
+          <!-- 3. Panel Variable Speed Drive -->
+          <article class="flex flex-col justify-between rounded-2xl border border-steel-200 bg-steel-50/70 p-6 transition hover:border-ink-900/30 hover:bg-white">
+            <div>
+              <div class="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-ink-900 font-mono text-xs font-bold text-white">
+                03
+              </div>
+              <h3 class="text-base font-bold text-ink-900">Panel Variable Speed Drive</h3>
+              <p class="mt-2.5 text-sm leading-relaxed text-ink-600">
+                Panel pengatur kecepatan dan torsi motor secara presisi dengan mengontrol frekuensi listrik untuk mengoptimalkan efisiensi energi.
+              </p>
+            </div>
+            <span class="mt-5 inline-block font-mono text-[11px] font-semibold text-ink-500">VFD / Frequency Control</span>
+          </article>
+
+          <!-- 4. Panel Multi-motor -->
+          <article class="flex flex-col justify-between rounded-2xl border border-steel-200 bg-steel-50/70 p-6 transition hover:border-ink-900/30 hover:bg-white">
+            <div>
+              <div class="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-ink-900 font-mono text-xs font-bold text-white">
+                04
+              </div>
+              <h3 class="text-base font-bold text-ink-900">Panel Multi-motor</h3>
+              <p class="mt-2.5 text-sm leading-relaxed text-ink-600">
+                Panel kontrol otomatis yang mengatur pengoperasian pompa transfer untuk menjaga tekanan air tetap stabil dan konsisten di seluruh jaringan pipa.
+              </p>
+            </div>
+            <span class="mt-5 inline-block font-mono text-[11px] font-semibold text-ink-500">Multi-Pump &amp; Booster</span>
+          </article>
+
+          <!-- 5. Panel Kontrol & Logic System -->
+          <article class="flex flex-col justify-between rounded-2xl border border-steel-200 bg-steel-50/70 p-6 transition hover:border-ink-900/30 hover:bg-white">
+            <div>
+              <div class="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-ink-900 font-mono text-xs font-bold text-white">
+                05
+              </div>
+              <h3 class="text-base font-bold text-ink-900">Panel Kontrol &amp; Logic System</h3>
+              <p class="mt-2.5 text-sm leading-relaxed text-ink-600">
+                Panel otomasi berbasis pemrograman logika dan layar sentuh interaktif untuk memantau serta mengendalikan seluruh proses industri secara real-time.
+              </p>
+            </div>
+            <span class="mt-5 inline-block font-mono text-[11px] font-semibold text-ink-500">Logic &amp; HMI Real-Time</span>
+          </article>
+
+          <!-- 6. Panel Cos Generator Set -->
+          <article class="flex flex-col justify-between rounded-2xl border border-steel-200 bg-steel-50/70 p-6 transition hover:border-ink-900/30 hover:bg-white">
+            <div>
+              <div class="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-ink-900 font-mono text-xs font-bold text-white">
+                06
+              </div>
+              <h3 class="text-base font-bold text-ink-900">Panel Cos Generator Set</h3>
+              <p class="mt-2.5 text-sm leading-relaxed text-ink-600">
+                Panel sakelar manual yang berfungsi memindahkan pasokan daya utama dari PLN ke Genset secara aman saat terjadi pemadaman listrik.
+              </p>
+            </div>
+            <span class="mt-5 inline-block font-mono text-[11px] font-semibold text-ink-500">PLN – Genset Changeover</span>
+          </article>
+
+          <!-- 7. Panel Distribution -->
+          <article class="flex flex-col justify-between rounded-2xl border border-steel-200 bg-steel-50/70 p-6 transition hover:border-ink-900/30 hover:bg-white sm:col-span-2 lg:col-span-2">
+            <div>
+              <div class="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-ink-900 font-mono text-xs font-bold text-white">
+                07
+              </div>
+              <h3 class="text-base font-bold text-ink-900">Panel Distribution</h3>
+              <p class="mt-2.5 text-sm leading-relaxed text-ink-600">
+                Panel pembagi daya tahap kedua yang mendistribusikan energi listrik dari panel utama (LDP/MDP) ke beberapa grup beban yang lebih kecil.
+              </p>
+            </div>
+            <span class="mt-5 inline-block font-mono text-[11px] font-semibold text-ink-500">Sub-Distribution (LDP / MDP)</span>
+          </article>
+        </div>
+      </section>
+
+      <!-- 4. SUPPORTED APPLICATION SECTORS & SPECIFICATION TABLE (Slide4 & Slide3) -->
+      <section id="sektor-spesifikasi" aria-labelledby="sectors-spec-heading" class="mt-16 border-t border-steel-200 pt-14 sm:mt-20">
+        <!-- Focal Point Application Sectors Banner Card -->
+        <div class="hero-industrial-surface rounded-[32px] border border-steel-300/90 px-6 py-10 shadow-md sm:px-10 sm:py-14">
+          <div class="relative z-10 mx-auto max-w-4xl text-center">
+            <div class="inline-flex items-center gap-2 rounded-full border border-ink-900/15 bg-white/90 px-4 py-1.5 font-mono text-xs font-bold uppercase tracking-widest text-ink-900 shadow-2xs">
+              <span class="h-2 w-2 rounded-full bg-ink-900"></span>
+              <span>APPLICATION SECTORS · MULTI-INDUSTRY</span>
+            </div>
+            <h2
+              id="sectors-spec-heading"
+              class="mt-4 text-2xl font-extrabold leading-tight tracking-tight text-ink-900 sm:text-3xl md:text-4xl"
+            >
+              “Solusi panel standard &amp; custom untuk segala sektor industri, building, dan utility.”
+            </h2>
+          </div>
+
+          <div class="relative z-10 mt-10 grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-4">
+            <!-- 1. Pumps -->
+            <div class="group flex flex-col items-center rounded-2xl border border-steel-200/90 bg-white/95 p-6 text-center shadow-xs backdrop-blur-xs transition hover:-translate-y-1 hover:border-ink-900/40 hover:shadow-md">
+              <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-ink-900 text-white shadow-xs transition group-hover:bg-ink-800 sm:h-16 sm:w-16">
+                <svg class="h-7 w-7 sm:h-8 sm:w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <circle cx="11" cy="14" r="5" />
+                  <path d="M11 14h8M16 9h3v5" />
+                </svg>
+              </div>
+              <span class="mt-4 text-base font-extrabold text-ink-900 sm:text-lg">Pumps</span>
+              <span class="mt-1 text-xs font-medium text-ink-500">Transfer, Booster &amp; Dewatering</span>
+            </div>
+
+            <!-- 2. Fan -->
+            <div class="group flex flex-col items-center rounded-2xl border border-steel-200/90 bg-white/95 p-6 text-center shadow-xs backdrop-blur-xs transition hover:-translate-y-1 hover:border-ink-900/40 hover:shadow-md">
+              <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-ink-900 text-white shadow-xs transition group-hover:bg-ink-800 sm:h-16 sm:w-16">
+                <svg class="h-7 w-7 sm:h-8 sm:w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7c2 0 3 2 2 5-2 0-3-2-2-5zM17 12c0 2-2 3-5 2 0-2 2-3 5-2zM12 17c-2 0-3-2-2-5 2 0 3 2 2 5zM7 12c0-2 2-3 5-2 0 2-2 3-5 2z" />
+                </svg>
+              </div>
+              <span class="mt-4 text-base font-extrabold text-ink-900 sm:text-lg">Fan</span>
+              <span class="mt-1 text-xs font-medium text-ink-500">HVAC, Exhaust &amp; Ventilation</span>
+            </div>
+
+            <!-- 3. Chiller -->
+            <div class="group flex flex-col items-center rounded-2xl border border-steel-200/90 bg-white/95 p-6 text-center shadow-xs backdrop-blur-xs transition hover:-translate-y-1 hover:border-ink-900/40 hover:shadow-md">
+              <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-ink-900 text-white shadow-xs transition group-hover:bg-ink-800 sm:h-16 sm:w-16">
+                <svg class="h-7 w-7 sm:h-8 sm:w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <rect x="4" y="4" width="16" height="16" rx="2" />
+                  <path d="M12 8v8M8 12h8M9.5 9.5l5 5M14.5 9.5l-5 5" />
+                </svg>
+              </div>
+              <span class="mt-4 text-base font-extrabold text-ink-900 sm:text-lg">Chiller</span>
+              <span class="mt-1 text-xs font-medium text-ink-500">Building &amp; Process Cooling</span>
+            </div>
+
+            <!-- 4. Blower -->
+            <div class="group flex flex-col items-center rounded-2xl border border-steel-200/90 bg-white/95 p-6 text-center shadow-xs backdrop-blur-xs transition hover:-translate-y-1 hover:border-ink-900/40 hover:shadow-md">
+              <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-ink-900 text-white shadow-xs transition group-hover:bg-ink-800 sm:h-16 sm:w-16">
+                <svg class="h-7 w-7 sm:h-8 sm:w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <circle cx="10" cy="13" r="6" />
+                  <circle cx="10" cy="13" r="2" />
+                  <path d="M10 7h9v4h-3" />
+                </svg>
+              </div>
+              <span class="mt-4 text-base font-extrabold text-ink-900 sm:text-lg">Blower</span>
+              <span class="mt-1 text-xs font-medium text-ink-500">Aeration &amp; Air Supply Systems</span>
+            </div>
+
+            <!-- 5. Conveyor -->
+            <div class="group flex flex-col items-center rounded-2xl border border-steel-200/90 bg-white/95 p-6 text-center shadow-xs backdrop-blur-xs transition hover:-translate-y-1 hover:border-ink-900/40 hover:shadow-md">
+              <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-ink-900 text-white shadow-xs transition group-hover:bg-ink-800 sm:h-16 sm:w-16">
+                <svg class="h-7 w-7 sm:h-8 sm:w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <rect x="3" y="13" width="18" height="4" rx="2" />
+                  <circle cx="6" cy="15" r="1" />
+                  <circle cx="18" cy="15" r="1" />
+                  <path d="M7 13V9h4v4M13 13v-3h3v3" />
+                </svg>
+              </div>
+              <span class="mt-4 text-base font-extrabold text-ink-900 sm:text-lg">Conveyor</span>
+              <span class="mt-1 text-xs font-medium text-ink-500">Material Handling &amp; Production</span>
+            </div>
+
+            <!-- 6. Mixer -->
+            <div class="group flex flex-col items-center rounded-2xl border border-steel-200/90 bg-white/95 p-6 text-center shadow-xs backdrop-blur-xs transition hover:-translate-y-1 hover:border-ink-900/40 hover:shadow-md">
+              <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-ink-900 text-white shadow-xs transition group-hover:bg-ink-800 sm:h-16 sm:w-16">
+                <svg class="h-7 w-7 sm:h-8 sm:w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M6 4h12v5l-4 4v7h-4v-7l-4-4V4z" />
+                </svg>
+              </div>
+              <span class="mt-4 text-base font-extrabold text-ink-900 sm:text-lg">Mixer</span>
+              <span class="mt-1 text-xs font-medium text-ink-500">Agitator &amp; Blending Tanks</span>
+            </div>
+
+            <!-- 7. Cooling Tower -->
+            <div class="group flex flex-col items-center rounded-2xl border border-steel-200/90 bg-white/95 p-6 text-center shadow-xs backdrop-blur-xs transition hover:-translate-y-1 hover:border-ink-900/40 hover:shadow-md">
+              <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-ink-900 text-white shadow-xs transition group-hover:bg-ink-800 sm:h-16 sm:w-16">
+                <svg class="h-7 w-7 sm:h-8 sm:w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M7 20l2-11h6l2 11H7zM10 6c0-1.5 1-2 1-3M14 6c0-1.5 1-2 1-3" />
+                </svg>
+              </div>
+              <span class="mt-4 text-base font-extrabold text-ink-900 sm:text-lg">Cooling Tower</span>
+              <span class="mt-1 text-xs font-medium text-ink-500">Heat Rejection &amp; Utility</span>
+            </div>
+
+            <!-- 8. Crushers -->
+            <div class="group flex flex-col items-center rounded-2xl border border-steel-200/90 bg-white/95 p-6 text-center shadow-xs backdrop-blur-xs transition hover:-translate-y-1 hover:border-ink-900/40 hover:shadow-md">
+              <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-ink-900 text-white shadow-xs transition group-hover:bg-ink-800 sm:h-16 sm:w-16">
+                <svg class="h-7 w-7 sm:h-8 sm:w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M4 17l5-9 4 5 3-4 4 8H4z" />
+                </svg>
+              </div>
+              <span class="mt-4 text-base font-extrabold text-ink-900 sm:text-lg">Crushers</span>
+              <span class="mt-1 text-xs font-medium text-ink-500">Heavy-Duty Mining &amp; Aggregate</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Specification Reference Table (Slide3.JPG) -->
+        <div class="mt-10">
+          <div class="mb-4 flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+            <div>
+              <span class="font-mono text-xs font-bold uppercase tracking-widest text-ink-500">
+                SPECIFICATION REFERENCE
+              </span>
+              <h3 class="mt-1 text-xl font-extrabold tracking-tight text-ink-900">
+                Tabel Spesifikasi Kapasitas &amp; Komponen Utama
+              </h3>
+            </div>
+            <span class="font-mono text-xs text-ink-500">Standard Rating 50Hz</span>
+          </div>
+
+          <div class="overflow-x-auto rounded-2xl border border-steel-200 bg-white shadow-2xs">
+            <table class="w-full min-w-[640px] border-collapse text-left text-sm">
+              <thead>
+                <tr class="bg-ink-900 text-xs font-bold uppercase tracking-wider text-white">
+                  <th class="px-5 py-3.5">Panel Type</th>
+                  <th class="px-5 py-3.5">Kapasitas Daya Motor (kW)</th>
+                  <th class="px-5 py-3.5">Voltage &amp; Frequency</th>
+                  <th class="px-5 py-3.5">Components &amp; Protection</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-steel-200 text-ink-800">
+                <tr class="transition hover:bg-steel-50">
+                  <td class="px-5 py-3.5 font-bold text-ink-900">Direct On-Line (DOL)</td>
+                  <td class="px-5 py-3.5 font-mono text-xs font-semibold">0.37–15</td>
+                  <td class="px-5 py-3.5 font-mono text-xs">380V / 220V, 3-Phase, 50Hz</td>
+                  <td class="px-5 py-3.5 text-xs text-ink-600">MCCB, Contactor, Thermal Overload, Pilot Lamp, etc</td>
+                </tr>
+                <tr class="transition hover:bg-steel-50">
+                  <td class="px-5 py-3.5 font-bold text-ink-900">Soft Starter</td>
+                  <td class="px-5 py-3.5 font-mono text-xs font-semibold">7.5–37</td>
+                  <td class="px-5 py-3.5 font-mono text-xs">380V, 3-Phase, 50Hz</td>
+                  <td class="px-5 py-3.5 text-xs text-ink-600">MCCB, Soft Starter Unit, Bypass Contactor, Proteksi Fasa, etc</td>
+                </tr>
+                <tr class="transition hover:bg-steel-50">
+                  <td class="px-5 py-3.5 font-bold text-ink-900">Variable Speed Drive</td>
+                  <td class="px-5 py-3.5 font-mono text-xs font-semibold">0,75–250</td>
+                  <td class="px-5 py-3.5 font-mono text-xs">380V, 3-Phase, 50Hz</td>
+                  <td class="px-5 py-3.5 text-xs text-ink-600">MCCB, VFD Unit, Cooling Fan, etc</td>
+                </tr>
+                <tr class="transition hover:bg-steel-50">
+                  <td class="px-5 py-3.5 font-bold text-ink-900">Booster</td>
+                  <td class="px-5 py-3.5 font-mono text-xs font-semibold">Up to 5 pumps</td>
+                  <td class="px-5 py-3.5 font-mono text-xs">380V / 220V, 3-Phase, 50Hz</td>
+                  <td class="px-5 py-3.5 text-xs text-ink-600">Controller PLC/Relay, Pressure Switch/Transmitter, etc</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. ALL 8 UNSHORTENED PANEL PROTECTION & FEATURE DESCRIPTIONS -->
+      <section
+        id="rincian-teknis"
+        aria-labelledby="specs-heading"
+        class="mt-16 border-t border-steel-200 pt-14 sm:mt-20"
+      >
+        <div class="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div>
+            <span class="font-mono text-xs font-bold uppercase tracking-widest text-ink-500">
+              SPESIFIKASI LENGKAP BOM &amp; PROTEKSI
+            </span>
+            <h2 id="specs-heading" class="mt-1.5 text-2xl font-extrabold tracking-tight text-ink-900 sm:text-3xl">
+              Rincian Fitur &amp; Proteksi Panel
+            </h2>
+          </div>
+          <a
+            href="https://aistudio.google.com/apps/d77ca337-229f-4eb9-ab2a-4932b9eca6af?showPreview=true&appParams=harga"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex w-fit items-center gap-2 rounded-full border border-ink-900 bg-white px-4 py-2 text-xs font-semibold text-ink-900 transition hover:bg-ink-900 hover:text-white"
+          >
+            <span>Start Sizing Panel →</span>
+          </a>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div class="rounded-2xl border border-steel-200 bg-steel-50/70 p-6 transition hover:border-ink-900/30 hover:bg-white">
+            <div class="flex items-start gap-3.5">
+              <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-ink-900 font-mono text-xs font-bold text-white">
+                01
+              </span>
+              <div>
+                <h3 class="text-base font-bold text-ink-900">
+                  Proteksi Motor &amp; Beban Lebih (Overload &amp; Short Circuit):
+                </h3>
+                <p class="mt-2 text-sm leading-relaxed text-ink-600">
+                  Dilengkapi dengan Motor Circuit Breaker (MPCB Chint NS2-25X) dan VSD ABB ACS380 yang memantau arus secara presisi agar arus lonjakan berlebih maupun hubung singkat langsung terdeteksi, sehingga gulungan tembaga (winding) dinamo pompa terhindar dari panas berlebih atau terbakar saat pompa mengalami macet (jammed).
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-steel-200 bg-steel-50/70 p-6 transition hover:border-ink-900/30 hover:bg-white">
+            <div class="flex items-start gap-3.5">
+              <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-ink-900 font-mono text-xs font-bold text-white">
+                02
+              </span>
+              <div>
+                <h3 class="text-base font-bold text-ink-900">
+                  Kontrol Kecepatan &amp; Soft Start/Stop Pompa:
+                </h3>
+                <p class="mt-2 text-sm leading-relaxed text-ink-600">
+                  Dilengkapi dengan Variable Speed Drive (VSD ABB ACS380) yang mengatur akselerasi dan deselerasi putaran motor secara bertahap agar tidak terjadi hentakan torsi mendadak saat start maupun stop, sehingga usia pakai komponen mekanis pompa (bearing, shaft, mechanical seal) jauh lebih awet dan pipa terhindar dari efek water hammer.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-steel-200 bg-steel-50/70 p-6 transition hover:border-ink-900/30 hover:bg-white">
+            <div class="flex items-start gap-3.5">
+              <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-ink-900 font-mono text-xs font-bold text-white">
+                03
+              </span>
+              <div>
+                <h3 class="text-base font-bold text-ink-900">
+                  Proteksi Rangkaian Kontrol Terpisah:
+                </h3>
+                <p class="mt-2 text-sm leading-relaxed text-ink-600">
+                  Dilengkapi dengan MCB Kontrol khusus (Chint 1P C2 6kA) serta Fuse Holder &amp; Cartridge 2A yang memisahkan jalur pengaman kontrol dari jalur tenaga utama agar gangguan kecil seperti korsleting pada lampu indikator atau tombol tidak merembet ke sistem penggerak, sehingga proses pengecekan (troubleshooting) menjadi lebih cepat dan aman.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-steel-200 bg-steel-50/70 p-6 transition hover:border-ink-900/30 hover:bg-white">
+            <div class="flex items-start gap-3.5">
+              <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-ink-900 font-mono text-xs font-bold text-white">
+                04
+              </span>
+              <div>
+                <h3 class="text-base font-bold text-ink-900">
+                  Proteksi Dry-Run &amp; Pengaturan Level Otomatis:
+                </h3>
+                <p class="mt-2 text-sm leading-relaxed text-ink-600">
+                  Dilengkapi dengan Water Level Control (WLC Chint) serta dukungan Sensor Level (Stick Elektroda &amp; Floating Switch Low/High) yang membaca batas permukaan air secara otomatis agar pompa berhenti saat air tandon habis dan menyala saat air terisi, sehingga pompa tidak pernah beroperasi dalam kondisi kering (dry-running) yang dapat merusak impeller dan seal.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-steel-200 bg-steel-50/70 p-6 transition hover:border-ink-900/30 hover:bg-white">
+            <div class="flex items-start gap-3.5">
+              <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-ink-900 font-mono text-xs font-bold text-white">
+                05
+              </span>
+              <div>
+                <h3 class="text-base font-bold text-ink-900">
+                  Otomatisasi Logika &amp; Isolasi Sinyal Cerdas:
+                </h3>
+                <p class="mt-2 text-sm leading-relaxed text-ink-600">
+                  Dilengkapi dengan Smart Relay Schneider, Power Supply Mean Well 24 VDC, dan Relay Omron ber-socket (24 VDC &amp; 220 VAC) yang memisahkan tegangan kontrol DC dan AC serta menjalankan logika interlock secara terprogram, sehingga operasional pompa berjalan otomatis tanpa kesalahan manusia (human error) dan komponen elektronik tetap terlindungi.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-steel-200 bg-steel-50/70 p-6 transition hover:border-ink-900/30 hover:bg-white">
+            <div class="flex items-start gap-3.5">
+              <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-ink-900 font-mono text-xs font-bold text-white">
+                06
+              </span>
+              <div>
+                <h3 class="text-base font-bold text-ink-900">
+                  Kontrol &amp; Pemantauan Tekanan Sistem:
+                </h3>
+                <p class="mt-2 text-sm leading-relaxed text-ink-600">
+                  Dilengkapi dengan dukungan Pressure Transmitter (4–20mA) dan Sensor Pressure (NC/NO) yang membaca tekanan pipa secara real-time untuk diteruskan ke sistem kontrol, sehingga pompa mampu menyesuaikan kinerja secara otomatis sesuai kebutuhan tekanan air dan mencegah tekanan berlebih (overpressure) pada jaringan pipa.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-steel-200 bg-steel-50/70 p-6 transition hover:border-ink-900/30 hover:bg-white">
+            <div class="flex items-start gap-3.5">
+              <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-ink-900 font-mono text-xs font-bold text-white">
+                07
+              </span>
+              <div>
+                <h3 class="text-base font-bold text-ink-900">
+                  Monitoring Parameter Listrik &amp; Status Operasional:
+                </h3>
+                <p class="mt-2 text-sm leading-relaxed text-ink-600">
+                  Dilengkapi dengan Digital Power Meter (Larkin) + Current Transformer (CT), Selector Switch (Auto-Off-Manual), Push Button, serta Pilot Lamp indikator di pintu panel agar operator dapat memantau tegangan, arus, dan status jalan/alarm pompa secara langsung, sehingga potensi anomali kelistrikan bisa terdeteksi lebih dini sebelum memicu kerusakan fatal.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-steel-200 bg-steel-50/70 p-6 transition hover:border-ink-900/30 hover:bg-white">
+            <div class="flex items-start gap-3.5">
+              <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-ink-900 font-mono text-xs font-bold text-white">
+                08
+              </span>
+              <div>
+                <h3 class="text-base font-bold text-ink-900">
+                  Konstruksi Box Kokoh, Sirkulasi Udara &amp; Kerapian Wiring:
+                </h3>
+                <p class="mt-2 text-sm leading-relaxed text-ink-600">
+                  Dilengkapi dengan Box Panel Plat Tebal 2 mm (Masko), Exhaust Fan pendingin, Kabel NYAF standar, Kabel Duct, Skun, serta Tagging Komponen yang menjaga suhu ruang panel tetap stabil dan ikatan kabel tetap kencang, sehingga panel terhindar dari risiko overheat maupun loose contact (penyebab percikan api) dan sangat mudah dirawat di kemudian hari.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. SERVICE EXCELLENCE FOOTER (Falentra Service & Engineering Center) -->
+      <footer class="mt-16 overflow-hidden rounded-3xl bg-ink-900 text-white shadow-sm sm:mt-20">
+        <div class="flex flex-col justify-between gap-6 border-b border-white/10 px-6 py-7 sm:flex-row sm:items-center sm:px-8">
+          <div>
+            <p class="text-base font-extrabold tracking-tight text-white sm:text-lg">
+              Falentra Service &amp; Engineering Center · CV. Famili
+            </p>
+            <p class="mt-1 font-mono text-xs text-steel-300">
+              Department © 2026 | SERVICE EXCELLENCE
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-2.5 text-xs font-semibold text-ice-200">
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5">
+              <span>Safe &amp; Reliable</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5">
+              <span>Advanced Technology</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5">
+              <span>Efficient Power Control</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5">
+              <span>Easy to Operate &amp; Maintain</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5">
+              <span>Built for Performance</span>
+            </span>
+            <a
+              href="https://aistudio.google.com/apps/d77ca337-229f-4eb9-ab2a-4932b9eca6af?showPreview=true&appParams=harga"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-1.5 text-xs font-bold text-ink-900 transition hover:bg-ice-100"
+            >
+              <span>Start Sizing Panel →</span>
+            </a>
+          </div>
+        </div>
+      </footer>
+    </main>
+  </div>
+</body>
+</html>

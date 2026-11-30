@@ -1,0 +1,6 @@
+{
+  "name": "Panel Sizing Calculator",
+  "description": "Panel Sizing Calculator - Service Center & Engineering Department CV. Famili",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
