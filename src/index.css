@@ -508,20 +508,41 @@ body {
   cursor: pointer;
 }
 
-.rd {
+#m .rd {
   display: flex;
-  gap: 18px;
+  gap: 8px;
   flex-wrap: wrap;
-  padding: 4px 0;
+  padding: 0;
 }
 
-.rd label {
-  display: flex;
+#m .rd label {
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   margin: 0;
+  padding: 7px 11px;
+  min-height: 38px;
+  border: 1px solid var(--bd);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--tx);
+  font-size: 0.84rem;
   font-weight: 500;
   cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+#m .rd label:hover {
+  border-color: #CBD5E1;
+  background: var(--surf);
+}
+
+#m .rd label:has(input:checked) {
+  border-color: var(--ac);
+  background: var(--hl);
+  color: var(--ac);
+  font-weight: 600;
 }
 
 /* Cards & Results */
@@ -1459,10 +1480,84 @@ body {
   background: var(--bd);
 }
 
-.cfg-body {
-  padding: 18px 22px 22px;
-  overflow-y: auto;
+.cfg-layout {
+  display: flex;
+  flex-direction: column;
   flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.cfg-body {
+  padding: 16px 20px 18px;
+  flex: none;
+}
+
+.cfg-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.cfg-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 14px 0 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--bd-s);
+}
+
+.cfg-sec-head span {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--mut);
+}
+
+.cfg-sec-head .gl {
+  margin-bottom: 0;
+  font-size: 0.8rem;
+}
+
+.cfg-side {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: var(--surf);
+  border-top: 1px solid var(--bd);
+}
+
+.cfg-side-sum {
+  padding: 14px 20px;
+}
+
+.cfg-side-sum .res {
+  margin-top: 0;
+}
+
+.cfg-sum-title {
+  display: none;
+}
+
+.cfg-subline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--bd);
+  font-size: 0.84rem;
+  color: var(--mut);
+}
+
+.cfg-subline b {
+  color: var(--ac);
+  font-variant-numeric: tabular-nums;
 }
 
 .cfg-foot {
@@ -1471,9 +1566,11 @@ body {
   justify-content: space-between;
   gap: 14px;
   flex-wrap: wrap;
-  padding: 14px 22px 18px;
+  padding: 12px 20px 16px;
   border-top: 1px solid var(--bd);
-  background: var(--surf);
+  background: var(--card);
+  position: sticky;
+  bottom: 0;
   flex-shrink: 0;
 }
 
@@ -1743,10 +1840,10 @@ body {
 
   .md.cfg-md,
   .md.cfg-md.is-expanded {
-    width: min(620px, 92vw);
-    max-width: 620px;
+    width: min(940px, 94vw);
+    max-width: 940px;
     height: auto;
-    max-height: min(88vh, 800px);
+    max-height: min(88vh, 720px);
     border-radius: 24px;
     border: 1px solid var(--bd);
     box-shadow: 0 24px 64px rgba(12, 15, 23, 0.24);
@@ -1770,15 +1867,126 @@ body {
 
   .ov.cfg-ov .cfg-head,
   .ov.cd-ov .cd-head {
-    padding: 20px 24px 16px;
+    padding: 15px 24px 13px;
+  }
+
+  .cfg-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.38fr) minmax(305px, 0.92fr);
+    align-items: stretch;
+    overflow: hidden;
   }
 
   .ov.cfg-ov .cfg-body {
-    padding: 18px 24px 22px;
+    padding: 16px 22px 18px;
+    overflow-y: auto;
+    max-height: calc(min(88vh, 720px) - 72px);
+  }
+
+  #m .cfg-md .cfg-body label {
+    margin: 10px 0 4px;
+    font-size: 0.79rem;
+  }
+
+  #m .cfg-md .cfg-body select,
+  #m .cfg-md .cfg-body input:not([type="radio"]) {
+    min-height: 36px;
+    padding: 7px 10px;
+    font-size: 0.87rem;
+  }
+
+  #m .cfg-md .cfg-body textarea {
+    min-height: 54px;
+    padding: 7px 10px;
+    font-size: 0.85rem;
+  }
+
+  #m .cfg-md .seg button {
+    min-height: 36px;
+    padding: 6px 10px;
+    font-size: 0.83rem;
+    min-width: 78px;
+  }
+
+  #m .cfg-md .rd label {
+    min-height: 36px;
+    padding: 5px 10px;
+    font-size: 0.82rem;
+    gap: 6px;
+  }
+
+  #m .cfg-md input[type=radio] {
+    width: 15px;
+    height: 15px;
+    min-height: 15px;
+  }
+
+  .cfg-grid-2 {
+    grid-template-columns: minmax(0, 1.24fr) minmax(0, 1fr);
+    gap: 12px;
+    align-items: end;
+  }
+
+  .cfg-md .pmb {
+    margin-top: 12px;
+    padding-top: 10px;
+  }
+
+  .cfg-side {
+    border-top: 0;
+    border-left: 1px solid var(--bd);
+    overflow-y: auto;
+    max-height: calc(min(88vh, 720px) - 72px);
+  }
+
+  .cfg-side-sum {
+    padding: 18px 22px 12px;
+  }
+
+  .cfg-sum-title {
+    display: block;
+    font-family: var(--font-display);
+    font-size: 0.94rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--ac);
+    margin-bottom: 10px;
+  }
+
+  .cfg-side-sum .res {
+    background: var(--card);
+    border-color: var(--bd);
+    padding: 14px 16px;
+  }
+
+  .cfg-side-sum .res .p {
+    font-size: 1.55rem;
   }
 
   .ov.cfg-ov .cfg-foot {
-    padding: 16px 24px 20px;
+    position: static;
+    padding: 14px 22px 18px;
+    background: transparent;
+    border-top: 1px solid var(--bd-s);
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .ov.cfg-ov .cfg-qty {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .ov.cfg-ov .cfg-foot-btns {
+    flex-direction: row;
+    width: 100%;
+  }
+
+  .ov.cfg-ov .cfg-foot-btns .btn {
+    flex: 1;
+    min-height: 40px;
   }
 
   .cd-layout {

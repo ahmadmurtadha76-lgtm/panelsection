@@ -219,9 +219,12 @@ export function initPanelCalculator(): () => void {
     return all.length ? P(Math.min(...all)) : 0;
   }
 
-  function cfgPick() {
-    return (t === "VSD" ? '<label>Jenis Inverter</label>' + seg("iv", [["abb", IVN.abb], ["cue", IVN.cue]], inv) : '')
-      + '<label>Seri</label>' + seg("s", [[1, "Single"], [2, "Double Booster"]], s);
+  function cfgPick(rows: number[][]) {
+    const kSelect = '<div><label for="k">Daya motor</label><select id="k">' + rows.map((x: number[]) => '<option value="' + x[0] + '"' + (x[0] == k ? " selected" : "") + '>' + kw(x[0]) + ' kW</option>').join("") + '</select></div>';
+    if (t === "VSD") {
+      return '<div class="cfg-grid-2"><div><label>Jenis Inverter</label>' + seg("iv", [["abb", IVN.abb], ["cue", IVN.cue]], inv) + '</div>' + kSelect + '</div>';
+    }
+    return kSelect;
   }
 
   function tryRestore() {
@@ -657,9 +660,11 @@ export function initPanelCalculator(): () => void {
   function pumpBlock() {
     const g = pm.t === "grundfos";
     const I = (f: string, lb: string, ph: string) => '<div><label for="pm-' + f + '">' + lb + '</label><input id="pm-' + f + '" data-pm="' + f + '" maxlength="60" placeholder="' + ph + '" value="' + esc(pm[f]) + '"></div>';
-    return '<div class="pmb"><label>Type Pompa</label><div class="rd"><label><input type="radio" name="ptype" value="grundfos"' + (g ? " checked" : "") + '>Grundfos</label><label><input type="radio" name="ptype" value="nongrundfos"' + (g ? "" : " checked") + '>Non Grundfos</label></div>'
-      + (g ? I("pn", "Part Number Pompa", "Contoh: 1234567") : '<div class="pg">' + I("br", "Brand Pompa", "Contoh: Ebara") + I("rpm", "RPM Motor", "Contoh: 2900") + '</div>' + I("fr", "Frequency", "Contoh: 50 Hz"))
-      + '<label for="pm-ct">Tambahkan Catatan (opsional)</label><textarea id="pm-ct" data-pm="ct" maxlength="200" rows="3">' + esc(pm.ct) + '</textarea>'
+    return '<div class="pmb"><div class="cfg-grid-2"><div><label>Type Pompa</label><div class="rd"><label><input type="radio" name="ptype" value="grundfos"' + (g ? " checked" : "") + '>Grundfos</label><label><input type="radio" name="ptype" value="nongrundfos"' + (g ? "" : " checked") + '>Non Grundfos</label></div></div>'
+      + (g ? I("pn", "Part Number Pompa", "Contoh: 1234567") : I("br", "Brand Pompa", "Contoh: Ebara"))
+      + '</div>'
+      + (g ? '' : '<div class="pg">' + I("rpm", "RPM Motor", "Contoh: 2900") + I("fr", "Frequency", "Contoh: 50 Hz") + '</div>')
+      + '<label for="pm-ct">Tambahkan Catatan (opsional)</label><textarea id="pm-ct" data-pm="ct" maxlength="200" rows="2" placeholder="Catatan tambahan spesifikasi...">' + esc(pm.ct) + '</textarea>'
       + (pmErr ? '<div class="msg bad">' + esc(pmErr) + '</div>' : '') + '</div>';
   }
 
@@ -711,8 +716,8 @@ export function initPanelCalculator(): () => void {
   }
 
   function senBlock(key: string, st: any, id: string) {
-    return '<div class="lr"><label for="' + id + '-t">' + SEN[key] + '</label>' + (key === "suction" ? '<a class="gl" href="#panduan">Lihat panduan pemilihan sensor</a>' : '') + '</div><div class="er2"><select id="' + id + '-t"><option value="">Tanpa sensor</option>' + SN.map(n => '<option' + (st.t === n ? " selected" : "") + '>' + n + '</option>').join("") + '</select>'
-      + (st.t ? '<select id="' + id + '-q" aria-label="Jumlah">' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(q => '<option value="' + q + '"' + (st.q == q ? " selected" : "") + '>' + q + ' pcs</option>').join("") + '</select>' : '') + '</div>';
+    return '<div><label for="' + id + '-t">' + SEN[key] + '</label><div class="er2"><select id="' + id + '-t"><option value="">Tanpa sensor</option>' + SN.map(n => '<option' + (st.t === n ? " selected" : "") + '>' + n + '</option>').join("") + '</select>'
+      + (st.t ? '<select id="' + id + '-q" aria-label="Jumlah">' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(q => '<option value="' + q + '"' + (st.q == q ? " selected" : "") + '>' + q + ' pcs</option>').join("") + '</select>' : '') + '</div></div>';
   }
 
   function senLine(key: string, st: any) {
@@ -727,6 +732,7 @@ export function initPanelCalculator(): () => void {
     if (!rows.some((r: number[]) => r[0] == k)) k = rows[0][0];
     const r = rows.find((rowItem: number[]) => rowItem[0] == k);
     const priced = tier === "standard", pr = P(r[1]), sa = senLine("suction", su), sb = senLine("discharge", di), ivl = ivLine(), tot = pr + ivl.v + sa.v + sb.v;
+    const subtot = tot * pq;
     return '<div class="ov cfg-ov' + (cfgAnim ? ' anim-in' : '') + '" data-a="close-cfg-bg">'
       + '<div class="md cfg-md' + (cfgExpanded ? ' is-expanded' : '') + '" role="dialog" aria-modal="true" aria-label="Konfigurasi Spesifikasi Panel">'
       + '<div class="sheet-strip" data-sheet-strip="cfg" data-a="toggle-cfg-snap" role="button" tabindex="0" aria-label="' + (cfgExpanded ? 'Perkecil tampilan modal' : 'Perluas tampilan modal') + '">'
@@ -737,18 +743,30 @@ export function initPanelCalculator(): () => void {
       + '<div><span class="cfg-tag">' + N[t] + '</span><h2>' + (editIdx !== null ? 'Edit Spesifikasi Panel ' + N[t] : 'Konfigurasi Panel ' + N[t]) + '</h2></div>'
       + '<button type="button" class="md-x" data-a="close-cfg" aria-label="Tutup">&times;</button>'
       + '</div>'
+      + '<div class="cfg-layout" data-scroll-keep="cfg-layout">'
       + '<div class="cfg-body" data-scroll-keep="cfg-body">'
-      + '<label style="margin-top:0">Tipe panel</label>' + tierRadio()
-      + cfgPick()
-      + '<label for="k">Daya motor</label><select id="k">' + rows.map((x: number[]) => '<option value="' + x[0] + '"' + (x[0] == k ? " selected" : "") + '>' + kw(x[0]) + ' kW</option>').join("") + '</select>'
+      + '<div class="cfg-grid-2">'
+      + '<div><label style="margin-top:0">Tipe panel</label>' + tierRadio() + '</div>'
+      + '<div><label style="margin-top:0">Seri</label>' + seg("s", [[1, "Single"], [2, "Double Booster"]], s) + '</div>'
+      + '</div>'
+      + cfgPick(rows)
+      + '<div class="cfg-sec-head"><span>Sensor Level &amp; Tekanan</span><a class="gl" href="#panduan">Lihat panduan pemilihan sensor</a></div>'
+      + '<div class="cfg-grid-2">'
       + senBlock("suction", su, "su")
       + senBlock("discharge", di, "di")
+      + '</div>'
       + pumpBlock()
+      + '</div>'
+      + '<div class="cfg-side">'
+      + '<div class="cfg-side-sum">'
+      + '<div class="cfg-sum-title">' + (priced ? 'Ringkasan Harga' : 'Permintaan Harga Khusus') + '</div>'
       + (priced
-        ? '<div class="res"><small>Panel ' + N[t] + ' · ' + S[s] + ' · ' + s + ' x ' + kw(k) + ' kW</small>'
+        ? '<div class="res" data-cfg-unit="' + tot + '"><small>Panel ' + N[t] + ' · ' + S[s] + ' · ' + s + ' x ' + kw(k) + ' kW</small>'
           + '<div class="ln"><span>Panel ' + TN[tier] + (pr ? '' : ' (harga belum diisi)') + '</span><span>' + rp(pr) + '</span></div>'
           + ivl.h + sa.h + sb.h
-          + '<div class="tl"><small>Harga per unit' + (dp() ? ' (setelah diskon ' + dp() + '%)' : '') + '</small><div class="p">' + rp(tot) + '</div></div></div>'
+          + '<div class="tl"><small>Harga per unit' + (dp() ? ' (setelah diskon ' + dp() + '%)' : '') + '</small><div class="p">' + rp(tot) + '</div></div>'
+          + '<div class="cfg-subline" data-cfg-subline><span>Total ' + pq + ' pcs</span><b data-cfg-subtot>' + rp(subtot) + '</b></div>'
+          + '</div>'
         : reqCard())
       + '</div>'
       + (priced
@@ -757,7 +775,7 @@ export function initPanelCalculator(): () => void {
           + '<div class="cfg-foot-btns"><button type="button" class="btn" data-a="close-cfg">Batal</button><button type="button" class="btn pri" data-a="addc">' + (editIdx !== null ? 'Simpan Perubahan' : 'Simpan ke Daftar') + '</button></div>'
           + '</div>'
         : '<div class="cfg-foot cfg-foot-single"><button type="button" class="btn" data-a="close-cfg">Tutup</button></div>')
-      + '</div></div>';
+      + '</div></div></div></div>';
   }
 
   function sales() {
@@ -1047,7 +1065,17 @@ export function initPanelCalculator(): () => void {
     if (el.dataset.pm !== undefined) { pm[el.dataset.pm] = el.value; return; }
     if (el.dataset.of !== undefined) { if (ofm) ofm[el.dataset.of] = el.value; return; }
     if (el.dataset.ad !== undefined) { AW.disc = Math.max(0, Math.min(100, parseInt(el.value, 10) || 0)); dirty = true; return; }
-    if (el.dataset.pq !== undefined) { pq = Math.max(1, Math.min(999, parseInt(el.value, 10) || 1)); return; }
+    if (el.dataset.pq !== undefined) {
+      pq = Math.max(1, Math.min(999, parseInt(el.value, 10) || 1));
+      const rootEl = $("m");
+      const resEl = rootEl ? (rootEl.querySelector("[data-cfg-unit]") as HTMLElement | null) : null;
+      const subLineEl = rootEl ? (rootEl.querySelector("[data-cfg-subline]") as HTMLElement | null) : null;
+      if (resEl && subLineEl) {
+        const uVal = Number(resEl.dataset.cfgUnit || 0);
+        subLineEl.innerHTML = '<span>Total ' + pq + ' pcs</span><b data-cfg-subtot>' + rp(uVal * pq) + '</b>';
+      }
+      return;
+    }
     if (el.dataset.q) { (qs as any)[el.dataset.q] = el.value; return; }
     if (el.dataset.sk) { W.SENSOR[el.dataset.sk][el.dataset.sn || ""] = fmtIntInput(el as HTMLInputElement); dirty = true; return; }
     if (el.dataset.i === undefined) return;
