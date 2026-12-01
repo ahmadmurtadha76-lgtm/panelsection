@@ -10,7 +10,7 @@ import {
   doc,
   getDoc,
   getDocFromServer,
-  getFirestore,
+  initializeFirestore,
   onSnapshot,
   serverTimestamp,
   setDoc,
@@ -20,10 +20,32 @@ import firebaseConfig from '../firebase-applet-config.json';
 
 export const FIREBASE_PROJECT_ID = firebaseConfig.projectId;
 const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+export const db = initializeFirestore(
+  app,
+  { experimentalForceLongPolling: true },
+  firebaseConfig.firestoreDatabaseId,
+);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
+
+function withTimeout<T>(promise: Promise<T>, ms: number, code: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = globalThis.setTimeout(() => {
+      reject(new Error(code));
+    }, ms);
+    promise.then(
+      (value) => {
+        globalThis.clearTimeout(timer);
+        resolve(value);
+      },
+      (err) => {
+        globalThis.clearTimeout(timer);
+        reject(err);
+      },
+    );
+  });
+}
 
 export enum OperationType {
   CREATE = 'create',
@@ -253,7 +275,11 @@ export async function loadCloudData(): Promise<{
   let settings: CloudSettingsData | null = null;
 
   try {
-    const snap = await getDoc(doc(db, 'pricelists', 'current'));
+    const snap = await withTimeout(
+      getDoc(doc(db, 'pricelists', 'current')),
+      10000,
+      'FIRESTORE_READ_TIMEOUT',
+    );
     if (snap.exists()) {
       pricelist = mapPricelistDoc(snap.data() as Record<string, unknown>);
     }
@@ -262,7 +288,11 @@ export async function loadCloudData(): Promise<{
   }
 
   try {
-    const snap = await getDoc(doc(db, 'app_settings', 'config'));
+    const snap = await withTimeout(
+      getDoc(doc(db, 'app_settings', 'config')),
+      10000,
+      'FIRESTORE_READ_TIMEOUT',
+    );
     if (snap.exists()) {
       settings = mapSettingsDoc(snap.data() as Record<string, unknown>);
     }
@@ -316,13 +346,18 @@ export function subscribeCloudData(
 }
 
 export async function ensureAdminGoogleSignIn(forceSwitch = false): Promise<User> {
+  await withTimeout(auth.authStateReady(), 5000, 'AUTH_INIT_TIMEOUT').catch(() => undefined);
   if (forceSwitch && auth.currentUser) {
     await signOut(auth);
   }
   if (auth.currentUser && auth.currentUser.emailVerified) {
     return auth.currentUser;
   }
-  const res = await signInWithPopup(auth, googleProvider);
+  const res = await withTimeout(
+    signInWithPopup(auth, googleProvider),
+    45000,
+    'AUTH_POPUP_TIMEOUT',
+  );
   return res.user;
 }
 
@@ -380,17 +415,30 @@ export async function saveCloudData(payload: SaveCloudPayload): Promise<{ savedA
     updatedAt: serverTimestamp(),
   };
 
-  try {
-    await setDoc(doc(db, 'pricelists', 'current'), pricelistDoc);
-  } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, PRICELIST_PATH);
-  }
-
-  try {
-    await setDoc(doc(db, 'app_settings', 'config'), settingsDoc);
-  } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, SETTINGS_PATH);
-  }
+  await Promise.all([
+    (async () => {
+      try {
+        await withTimeout(
+          setDoc(doc(db, 'pricelists', 'current'), pricelistDoc),
+          20000,
+          'FIRESTORE_WRITE_TIMEOUT',
+        );
+      } catch (error) {
+        handleFirestoreError(error, OperationType.WRITE, PRICELIST_PATH);
+      }
+    })(),
+    (async () => {
+      try {
+        await withTimeout(
+          setDoc(doc(db, 'app_settings', 'config'), settingsDoc),
+          20000,
+          'FIRESTORE_WRITE_TIMEOUT',
+        );
+      } catch (error) {
+        handleFirestoreError(error, OperationType.WRITE, SETTINGS_PATH);
+      }
+    })(),
+  ]);
 
   return { savedAt: new Date().toISOString() };
 }

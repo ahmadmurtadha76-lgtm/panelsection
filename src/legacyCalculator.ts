@@ -1124,6 +1124,12 @@ export function initPanelCalculator(): () => void {
       unauthDomain = host || "domain ini";
       return "Domain \"" + unauthDomain + "\" belum terdaftar di Firebase Authentication (Authorized domains). Tambahkan domain tersebut di Firebase Console lalu tekan Simpan lagi.";
     }
+    if (inner.includes("AUTH_POPUP_TIMEOUT")) {
+      return "Jendela login Google tidak merespons atau tertutup sebelum selesai. Pastikan popup diizinkan (atau buka aplikasi di tab penuh) lalu tekan Simpan lagi.";
+    }
+    if (inner.includes("FIRESTORE_WRITE_TIMEOUT")) {
+      return "Koneksi ke database Firestore terlalu lama (timeout). Periksa koneksi internet Anda lalu tekan Simpan lagi.";
+    }
     if (inner.includes("popup-closed-by-user") || inner.includes("cancelled-popup-request")) {
       return "Login Google dibatalkan. Silakan masuk dengan akun Google admin untuk menyimpan.";
     }
