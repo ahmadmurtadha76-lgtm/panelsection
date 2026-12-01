@@ -8,6 +8,10 @@ import {
   type CloudPricelistData,
   type CloudSettingsData,
 } from './firebase';
+import {
+  generateFullPricelistPdf,
+  type PricelistOptionKey,
+} from './pricelistPdf';
 
 // Exact 1:1 port of the original Panel Sizing Calculator script without modifying any logic.
 export function initPanelCalculator(): () => void {
@@ -105,6 +109,15 @@ export function initPanelCalculator(): () => void {
   let role = "", who = "", lerr = "", aerr = "", pub = false;
   let savingCloud = false;
   let unauthDomain = "";
+  let plOpen = false;
+  let plBusy = false;
+  let plErr = "";
+  let plSel: Record<PricelistOptionKey, boolean> = {
+    DOL: true,
+    SD: true,
+    VSD_ABB: true,
+    VSD_CUE: true,
+  };
   let disposed = false;
   let unsubCloud: (() => void) | null = null;
   let A: { disc: number; sales: Array<{ n: string; h: string }> } = { disc: 0, sales: [] };
@@ -322,8 +335,28 @@ export function initPanelCalculator(): () => void {
   }
 
   function minStartPrice(type: string) {
-    const all = ([] as number[][]).concat((D[type] && D[type][1]) || [], (D[type] && D[type][2]) || []).map(r => r[1]).filter((x: number) => x > 0);
-    return all.length ? P(Math.min(...all)) : 0;
+    const s1 = ((D[type] && D[type][1]) || []) as number[][];
+    const s2 = ((D[type] && D[type][2]) || []) as number[][];
+    if (type !== "VSD") {
+      const all = ([] as number[][]).concat(s1, s2).map(r => r[1]).filter((x: number) => x > 0);
+      return all.length ? P(Math.min(...all)) : 0;
+    }
+    const withDrive: number[] = [];
+    const baseOnly: number[] = [];
+    for (const [series, list] of ([[1, s1], [2, s2]] as Array<[number, number[][]]>)) {
+      for (const r of list) {
+        const kVal = Number(r[0]) || 0;
+        const base = Number(r[1]) || 0;
+        if (base <= 0) continue;
+        baseOnly.push(P(base));
+        for (const brand of (["abb", "cue"] as const)) {
+          const ivPrice = invInfo(kVal, brand).price;
+          if (ivPrice > 0) withDrive.push(P(base + ivPrice * series));
+        }
+      }
+    }
+    const pool = withDrive.length ? withDrive : baseOnly;
+    return pool.length ? Math.min(...pool) : 0;
   }
 
   function cfgPick(rows: number[][]) {
@@ -388,6 +421,7 @@ export function initPanelCalculator(): () => void {
     const nm = role === "sales" ? "Sales: " + esc(who) : "Admin";
     return '<div class="ub"><span class="ub-info">' + nm + '</span>'
       + '<div class="ub-actions">'
+      + '<button type="button" class="btn sm-btn pl-dl-btn" data-a="open-pl">Download Full Pricelist</button>'
       + (role === "admin" ? '<a class="ub-link" href="#admin">Kelola harga</a>' : '')
       + '<button class="btn sm-btn" data-a="out">Keluar</button></div></div>';
   }
@@ -945,6 +979,63 @@ export function initPanelCalculator(): () => void {
     return '<div class="ov"><div class="md" role="dialog" aria-modal="true"><p><b>' + (cok ? "Permintaan sudah tersalin ke clipboard." : "Permintaan belum bisa disalin otomatis.") + '</b></p><p>' + (cok ? "Silakan paste dan kirim ke WA admin engineer." : "Salin teks di bawah, lalu paste dan kirim ke WA admin engineer.") + '</p>' + (cok ? '' : '<pre class="pv">' + esc(copied) + '</pre>') + '<div class="bar"><button class="btn pri" data-a="close">OK</button></div></div></div>';
   }
 
+  function plModal() {
+    if (!plOpen) return "";
+    const opts: Array<{ key: PricelistOptionKey; label: string; sub: string }> = [
+      { key: "DOL", label: "DOL", sub: "Direct On-Line · Single & Double Booster" },
+      { key: "SD", label: "STAR DELTA", sub: "Reduced Voltage Starter · Single & Double Booster" },
+      { key: "VSD_ABB", label: "VSD (ABB)", sub: "Panel VSD + Inverter ABB (ACS 380/580)" },
+      { key: "VSD_CUE", label: "VSD (CUE)", sub: "Panel VSD + Inverter CUE (Grundfos)" },
+    ];
+    return '<div class="ov" data-a="close-pl-bg">'
+      + '<div class="md pl-md" role="dialog" aria-modal="true" aria-label="Download Full Pricelist">'
+      + '<div class="pl-head"><div><h3>Download Full Pricelist</h3><p class="sm" style="margin:4px 0 0">Pilih jenis panel yang ingin dicetak. Harga mengikuti input terbaru dari Admin.</p></div>'
+      + '<button type="button" class="md-x" data-a="close-pl" aria-label="Tutup">&times;</button></div>'
+      + '<div class="pl-list">'
+      + opts.map(o =>
+        '<label class="pl-opt"><input type="checkbox" data-pl="' + o.key + '"' + (plSel[o.key] ? " checked" : "") + (plBusy ? " disabled" : "") + '>'
+        + '<span class="pl-opt-txt"><b>' + o.label + '</b><span>' + o.sub + '</span></span></label>'
+      ).join("")
+      + '</div>'
+      + (plErr ? '<div class="msg bad">' + esc(plErr) + '</div>' : '')
+      + '<div class="pl-foot">'
+      + '<button type="button" class="btn" data-a="close-pl"' + (plBusy ? ' disabled' : '') + '>Batal</button>'
+      + '<button type="button" class="btn pri" data-a="print-pl"' + (plBusy ? ' disabled' : '') + '>' + (plBusy ? 'Mencetak PDF...' : 'Cetak') + '</button>'
+      + '</div></div></div>';
+  }
+
+  async function printFullPricelist() {
+    if (plBusy) return;
+    const orderKeys: PricelistOptionKey[] = ["DOL", "SD", "VSD_ABB", "VSD_CUE"];
+    const selected = orderKeys.filter(key => plSel[key]);
+    if (!selected.length) {
+      plErr = "Pilih minimal 1 jenis panel untuk dicetak.";
+      render();
+      return;
+    }
+    plBusy = true;
+    plErr = "";
+    render();
+    try {
+      const pdfBytes = await generateFullPricelistPdf(D, selected);
+      const blob = new Blob([new Uint8Array(pdfBytes)], { type: "application/pdf" });
+      const dateStr = new Date().toISOString().slice(0, 10);
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "Full-Pricelist-Panel-CV-Famili-" + dateStr + ".pdf";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      plOpen = false;
+    } catch (err: any) {
+      plErr = "Gagal mencetak PDF: " + ((err && err.message) || "coba lagi.");
+    } finally {
+      plBusy = false;
+      if (!disposed) render();
+    }
+  }
+
   function render() {
     const mEl = $("m");
     if (!mEl) return;
@@ -958,7 +1049,7 @@ export function initPanelCalculator(): () => void {
     const isAdminView = role === "admin" && isAdm();
     if (!role) h = loginView2();
     else if (isGuideView) h = guideView();
-    else h = isAdminView ? adminView() : sales() + floatingCartBar() + cfgModal() + cartDrawer() + modal() + ordForm() + ordModal();
+    else h = isAdminView ? adminView() : sales() + floatingCartBar() + cfgModal() + cartDrawer() + plModal() + modal() + ordForm() + ordModal();
     mEl.className = isGuideView ? "guide" : isAdminView ? "adm" : role ? ("sizing" + (cart.length ? " has-fcb" : "")) : "";
     mEl.innerHTML = h;
     cfgAnim = false;
@@ -1251,7 +1342,11 @@ export function initPanelCalculator(): () => void {
     else if (a === "selrole") { lsel = v; lerr = ""; aerr = ""; }
     else if (a === "lsales") { loginSales(); return; }
     else if (a === "ladm") { loginAdmin(); return; }
-    else if (a === "out") { role = ""; who = ""; lsel = ""; cart = []; pub = false; cfgOpen = false; cartOpen = false; editIdx = null; pastePanel = ""; pasteText = ""; pasteNotice = ""; SS.set(null); }
+    else if (a === "out") { role = ""; who = ""; lsel = ""; cart = []; pub = false; cfgOpen = false; cartOpen = false; plOpen = false; plErr = ""; editIdx = null; pastePanel = ""; pasteText = ""; pasteNotice = ""; SS.set(null); }
+    else if (a === "open-pl") { plOpen = true; plErr = ""; }
+    else if (a === "close-pl") { if (!plBusy) { plOpen = false; plErr = ""; } }
+    else if (a === "close-pl-bg") { if (target !== b || plBusy) return; plOpen = false; plErr = ""; }
+    else if (a === "print-pl") { void printFullPricelist(); return; }
     else if (a === "addacc") { addAcc(); return; }
     else if (a === "setadm") { setAdm(); return; }
     else if (a === "shtest") { shTest(); return; }
@@ -1279,7 +1374,12 @@ export function initPanelCalculator(): () => void {
   const onChange = (ev: Event) => {
     const el = ev.target as HTMLInputElement | HTMLSelectElement;
     const id = el.id, v = el.value;
-    if (el.name === "tier") tier = v;
+    if (el.dataset.pl) {
+      const pk = el.dataset.pl as PricelistOptionKey;
+      plSel[pk] = (el as HTMLInputElement).checked;
+      plErr = "";
+    }
+    else if (el.name === "tier") tier = v;
     else if (el.name === "ptype") { pm.t = v; pmErr = ""; }
     else if (id === "pub") pub = (el as HTMLInputElement).checked;
     else if (id === "k") k = +v;
@@ -1478,6 +1578,7 @@ export function initPanelCalculator(): () => void {
     }
     if (ev.key !== "Escape") return;
     if (copied) { copied = ""; render(); }
+    else if (plOpen) { if (!plBusy) { plOpen = false; plErr = ""; render(); } }
     else if (ord) { ord = null; render(); }
     else if (ofm) { ofm = null; if (cart.length) { cartOpen = true; cartAnim = true; } render(); }
     else if (cfgOpen) {

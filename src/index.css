@@ -2251,3 +2251,90 @@ body {
   background: var(--hl);
   font-weight: 600;
 }
+
+/* Full Pricelist Download Modal */
+.pl-dl-btn {
+  border-color: #A7F3D0;
+  background: var(--hl);
+  color: var(--ok);
+}
+
+.pl-dl-btn:hover {
+  background: #D1FAE5;
+  border-color: #6EE7B7;
+}
+
+.md.pl-md {
+  max-width: 460px;
+  padding: 22px;
+}
+
+.pl-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.pl-head h3 {
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  font-size: 1.15rem;
+  color: var(--ac);
+}
+
+.pl-list {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0 6px;
+}
+
+#m label.pl-opt {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 11px 14px;
+  border: 1px solid var(--bd);
+  border-radius: 12px;
+  background: var(--card);
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+#m label.pl-opt:hover {
+  border-color: #CBD5E1;
+  background: var(--surf);
+}
+
+#m label.pl-opt:has(input:checked) {
+  border-color: var(--ac);
+  background: var(--hl);
+}
+
+.pl-opt-txt {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.pl-opt-txt b {
+  font-size: 0.94rem;
+  color: var(--ac);
+}
+
+.pl-opt-txt span {
+  font-size: 0.78rem;
+  font-weight: 400;
+  color: var(--mut);
+}
+
+.pl-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+}
+
